@@ -21,9 +21,9 @@ const PAYMENT_DAYS = {
 };
 
 const SECTOR_COLORS = {
-  'Shoppings': '#c5a059', 'Logística': '#1b4d34', 'Papel/CRI': '#7a9e43',
-  'Renda urbana': '#2e7d5b', 'Escritórios': '#8a6d3b', 'FIAGRO': '#b07d1b',
-  'FI-Infra': '#4a7c8c', 'FOF': '#6b7c8d', 'Multiestratégia': '#5b6861'
+  'Shoppings': '#c5a059', 'Logística': '#14532d', 'Papel/CRI': '#84a98c',
+  'Renda urbana': '#2e7d5b', 'Escritórios': '#a67c52', 'FIAGRO': '#d4a017',
+  'FI-Infra': '#52796f', 'FOF': '#6b7c8d', 'Multiestratégia': '#9a8c98'
 };
 
 const DEFAULT_TARGETS = {
@@ -326,14 +326,14 @@ function renderHome() {
     distEl.innerHTML = '<div class="empty-state"><strong>Sem posições ainda</strong>Cadastre seus fundos para visualizar a distribuição por setor.</div>';
   } else {
     const entries = Object.entries(t.bySector).sort((x, y) => y[1] - x[1]);
-    const R = 52, C = 2 * Math.PI * R;
+    const R = 58, C = 2 * Math.PI * R;
     let acc = 0;
     const arcs = entries.map(([sec, val]) => {
       const frac = val / t.totalMarket;
       const dash = `${Math.max(0, frac * C - 2)} ${C}`;
       const off = -acc * C;
       acc += frac;
-      return `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${SECTOR_COLORS[sec] || '#5b6861'}" stroke-width="22" stroke-dasharray="${dash}" stroke-dashoffset="${off}" transform="rotate(-90 70 70)"></circle>`;
+      return `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${SECTOR_COLORS[sec] || '#5b6861'}" stroke-width="17" stroke-dasharray="${dash}" stroke-dashoffset="${off}" transform="rotate(-90 70 70)"></circle>`;
     }).join('');
     const legend = entries.map(([sec, val]) => {
       const pct = (val / t.totalMarket) * 100;
@@ -342,11 +342,12 @@ function renderHome() {
       const diffHtml = diff === null ? '' :
         ` <span class="${Math.abs(diff) <= 5 ? 'text-muted' : (diff > 0 ? 'text-warn' : 'text-ok')}">(${diff >= 0 ? '+' : ''}${fmtPct(diff)} vs. meta ${fmtPct(target)})</span>`;
       return `<div class="list-item">
-        <div class="row-between"><span><span class="sector-dot" style="background:${SECTOR_COLORS[sec] || '#5b6861'}"></span><strong>${sec}</strong></span><span>${fmtBRL(val)} (${fmtPct(pct)})${diffHtml}</span></div>
+        <div class="row-between"><span><span class="sector-dot" style="background:${SECTOR_COLORS[sec] || '#5b6861'}"></span><strong>${sec}</strong></span><strong>${fmtPct(pct)}</strong></div>
+        <div class="text-muted" style="margin:2px 0 4px 17px;">${fmtBRL(val)}${diffHtml}</div>
         <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, pct)}%;background:${SECTOR_COLORS[sec] || '#5b6861'}"></div>${target !== undefined ? `<div class="target-marker" style="left:${Math.min(100, target)}%" title="Meta ${fmtPct(target)}"></div>` : ''}</div>
       </div>`;
     }).join('');
-    distEl.innerHTML = `<div class="donut-wrap"><svg viewBox="0 0 140 140" class="donut" role="img" aria-label="Distribuição por setor">${arcs}<text x="70" y="66" text-anchor="middle" class="donut-center-label">Patrimônio</text><text x="70" y="84" text-anchor="middle" class="donut-center-value">${fmtBRL(t.totalMarket)}</text></svg></div>` + legend;
+    distEl.innerHTML = `<div class="donut-wrap"><svg viewBox="0 0 140 140" class="donut" role="img" aria-label="Distribuição por setor">${arcs}<text x="70" y="64" text-anchor="middle" class="donut-center-label">Patrimônio</text><text x="70" y="82" text-anchor="middle" class="donut-center-value">${fmtBRL(t.totalMarket)}</text></svg></div>` + legend;
   }
 
   // Resultado por fundo (ganho/perda)

@@ -582,3 +582,8 @@ html, body {
 body.privacy .hero-value, body.privacy .kpi .val, body.privacy .income-box .val,
 body.privacy #homeSectorDist, body.privacy #homeFundResults, body.privacy #homeCalendar,
 body.privacy #portfolioList, body.privacy #homeRecentDivs { filter: blur(7px); }
+
+/* v1.4 — pizza mais bonita, valor cabendo no centro */
+.donut { width: 232px; height: 232px; filter: drop-shadow(0 4px 10px rgba(18,53,36,.18)); }
+.donut-center-label { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.donut-center-value { font-size: 12px; }
