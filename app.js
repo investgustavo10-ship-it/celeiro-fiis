@@ -242,6 +242,7 @@ function renderAll() {
   renderDividends();
   renderTransactions();
   renderAnalyses();
+  renderSimpleAnalysis();
   renderStrategy();
   renderMacro();
 }
@@ -678,6 +679,27 @@ function renderTransactions() {
         ${tx.realized !== null && tx.realized !== undefined ? ` • Resultado realizado: <strong class="${tx.realized >= 0 ? 'text-ok' : 'text-danger'}">${fmtBRL(tx.realized)}</strong>` : ''}
       </div>
     </div>`).join('');
+}
+
+function renderSimpleAnalysis() {
+  const el = document.getElementById('simpleAnalysis');
+  if (!el) return;
+  if (!state.positions.length) {
+    el.innerHTML = '<div class="empty-state"><strong>Nenhum fundo ainda</strong>Cadastre um fundo para ver o semáforo.</div>';
+    return;
+  }
+  const rows = state.positions.map((p) => {
+    const div = p.estDivPerShare || LAST_DIVIDENDS[p.ticker] || 0;
+    const dy = p.marketPrice > 0 ? (div / p.marketPrice) * 100 : 0;
+    const light = dy >= 0.9 ? '🟢' : dy >= 0.7 ? '🟡' : '🔴';
+    const word = dy >= 0.9 ? 'pagando bem' : dy >= 0.7 ? 'pagando ok' : 'pagando pouco';
+    return { p, div, dy, light, word, income: p.qty * div };
+  }).sort((x, y) => y.dy - x.dy);
+  el.innerHTML = rows.map(({ p, dy, light, word, income }) => `
+    <div class="list-item"><div class="row-between">
+      <span>${light} <span class="ticker-pill">${p.ticker}</span> <span class="text-muted">${word}</span></span>
+      <span><strong>${fmtPct(dy)}/mês</strong> <span class="text-muted">• ${fmtBRL(income)}</span></span>
+    </div></div>`).join('');
 }
 
 function renderAnalyses() {
