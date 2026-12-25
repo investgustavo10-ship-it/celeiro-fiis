@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#123524" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Celeiro FIIs — Inteligência Patrimonial</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark">CF</div>
+      <div class="brand-text">
+        <h1>Celeiro FIIs</h1>
+        <span>Investidor 001 • Marco Zero</span>
+      </div>
+    </div>
+    <span class="header-badge" id="offlineStatus">Offline pronto</span>
+  </header>
+
+  <div class="toast" id="toast"></div>
+
+  <main class="app-main">
+    <!-- 1. INÍCIO -->
+    <section id="view-home" class="view active">
+      <div class="card hero-card">
+        <div class="hero-label">Patrimônio Total Cadastrado</div>
+        <div class="hero-value" id="homeTotalValue">R$ 0,00</div>
+        <div class="hero-sub">
+          <span id="homeFundCount">0 fundos</span>
+          <span>•</span>
+          <span id="homeUnrealized">Resultado: R$ 0,00</span>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="label">Renda mensal estimada</div>
+          <div class="val" id="homeEstIncome">R$ 0,00</div>
+          <div class="hint">Estimativa cadastrada</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Proventos no mês</div>
+          <div class="val" id="homeDivMonth">R$ 0,00</div>
+          <div class="hint">Efetivamente recebido</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Proventos no ano</div>
+          <div class="val" id="homeDivYear">R$ 0,00</div>
+          <div class="hint" id="homeYearLabel">Ano atual</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Desde o Marco Zero</div>
+          <div class="val" id="homeDivTotal">R$ 0,00</div>
+          <div class="hint">Acumulado registrado</div>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+        <button class="btn btn-primary" onclick="nav('portfolio')">＋ Cadastrar fundo</button>
+        <button class="btn btn-gold" onclick="nav('dividends')">💰 Provento</button>
+        <button class="btn btn-outline" onclick="nav('transactions')">⇄ Compra/Venda</button>
+        <button class="btn btn-outline" onclick="nav('analysis')">📊 Analisar</button>
+      </div>
+
+      <div id="homeAlerts"></div>
+
+      <div class="card">
+        <div class="section-title">Distribuição por setor</div>
+        <div id="homeSectorDist"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Últimos proventos recebidos</div>
+        <div id="homeRecentDivs"></div>
+      </div>
+    </section>
+
+    <!-- 2. MINHA CARTEIRA (MARCO ZERO) -->
+    <section id="view-portfolio" class="view">
+      <div class="section-title">
+        <span>Minha Carteira (Marco Zero)</span>
+        <button class="btn btn-sm btn-primary" onclick="toggleForm('formPortfolioCard')">＋ Adicionar</button>
+      </div>
+
+      <div class="alert-info">
+        <strong>Marco Zero:</strong> cadastre a fotografia atual da sua carteira. Não é preciso reconstruir compras antigas. O acompanhamento oficial começa a partir da data cadastrada.
+      </div>
+
+      <div class="card" id="formPortfolioCard" style="display:none;">
+        <div class="section-title" id="portfolioFormTitle">Cadastrar Posição Inicial</div>
+        <form id="portfolioForm" class="form-grid cols-2">
+          <input type="hidden" id="posId" />
+          <div class="field">
+            <label for="posTicker">Ticker *</label>
+            <input id="posTicker" placeholder="Ex: XPML11" required style="text-transform:uppercase;" />
+          </div>
+          <div class="field">
+            <label for="posName">Nome do fundo (opcional)</label>
+            <input id="posName" placeholder="Ex: XP Malls" />
+          </div>
+          <div class="field">
+            <label for="posSector">Setor *</label>
+            <select id="posSector" required>
+              <option value="Logística">Logística</option>
+              <option value="Shoppings">Shoppings</option>
+              <option value="Escritórios">Escritórios</option>
+              <option value="Renda urbana">Renda urbana/híbridos</option>
+              <option value="Papel/CRI">Papel/CRI</option>
+              <option value="FIAGRO">FIAGRO</option>
+              <option value="FI-Infra">FI-Infra</option>
+              <option value="FOF">Fundos de fundos</option>
+              <option value="Multiestratégia">Multiestratégia</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="posQty">Quantidade atual de cotas *</label>
+            <input id="posQty" type="number" step="1" min="0" placeholder="Ex: 200" required />
+          </div>
+          <div class="field">
+            <label for="posAvgPrice">Preço médio atual (R$, opcional)</label>
+            <input id="posAvgPrice" type="number" step="0.01" min="0" placeholder="Ex: 100.00" />
+          </div>
+          <div class="field">
+            <label for="posMarketPrice">Valor atual por cota (R$, opcional)</label>
+            <input id="posMarketPrice" type="number" step="0.01" min="0" placeholder="Ex: 95.00" />
+          </div>
+          <div class="field">
+            <label for="posEstDiv">Renda mensal estimada/cota (R$, opcional)</label>
+            <input id="posEstDiv" type="number" step="0.0001" min="0" placeholder="Ex: 0.92" />
+          </div>
+          <div class="field">
+            <label for="posDate">Data do Marco Zero *</label>
+            <input id="posDate" type="date" required />
+          </div>
+          <div style="grid-column: 1 / -1; display:flex; gap:8px;">
+            <button type="submit" class="btn btn-primary" style="flex:1;">Salvar posição</button>
+            <button type="button" class="btn btn-outline" onclick="resetPortfolioForm()">Cancelar</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="portfolioList"></div>
+    </section>
+
+    <!-- 3. PROVENTOS -->
+    <section id="view-dividends" class="view">
+      <div class="section-title">💰 Proventos Recebidos</div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="label">Este mês</div>
+          <div class="val" id="divSumMonth">R$ 0,00</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Este ano</div>
+          <div class="val" id="divSumYear">R$ 0,00</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Acumulado total</div>
+          <div class="val" id="divSumAll">R$ 0,00</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Média mensal</div>
+          <div class="val" id="divAvgMonth">R$ 0,00</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Registrar novo recebimento</div>
+        <form id="dividendForm" class="form-grid cols-2">
+          <div class="field">
+            <label for="divPosId">Fundo *</label>
+            <select id="divPosId" required></select>
+          </div>
+          <div class="field">
+            <label for="divTotal">Valor total recebido (R$) *</label>
+            <input id="divTotal" type="number" step="0.01" min="0.01" placeholder="Ex: 184.00" required />
+          </div>
+          <div class="field">
+            <label for="divDate">Data de recebimento *</label>
+            <input id="divDate" type="date" required />
+          </div>
+          <div class="field">
+            <label>Cotas consideradas (automático)</label>
+            <input id="divQtyPreview" readonly placeholder="Selecione o fundo" />
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <div class="confirm-box" id="divCalcPreview">
+              Informe o fundo e o valor total recebido para calcular automaticamente o valor por cota.
+            </div>
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <button type="submit" class="btn btn-gold btn-block">Registrar provento recebido</button>
+          </div>
+        </form>
+        <p class="text-muted" style="margin:8px 0 0;">
+          Regra histórica: a quantidade de cotas considerada fica salva permanentemente neste lançamento e não muda quando você comprar ou vender cotas depois.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Evolução mensal</div>
+        <div id="divChart"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Histórico de recebimentos</span>
+        </div>
+        <div class="form-grid cols-2" style="margin-bottom:10px;">
+          <div class="field">
+            <label for="filterDivTicker">Filtrar fundo</label>
+            <select id="filterDivTicker"><option value="">Todos os fundos</option></select>
+          </div>
+          <div class="field">
+            <label for="filterDivYear">Filtrar ano</label>
+            <select id="filterDivYear"><option value="">Todos os anos</option></select>
+          </div>
+        </div>
+        <div id="divHistoryList"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Total recebido por fundo</div>
+        <div id="divByFund"></div>
+      </div>
+    </section>
+
+    <!-- 4. MOVIMENTAÇÕES -->
+    <section id="view-transactions" class="view">
+      <div class="section-title">⇄ Movimentações (Compras e Vendas)</div>
+
+      <div class="card">
+        <form id="txForm" class="form-grid cols-2">
+          <div class="field">
+            <label for="txType">Tipo *</label>
+            <select id="txType" required>
+              <option value="compra">Compra</option>
+              <option value="venda">Venda</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="txPosId">Fundo *</label>
+            <select id="txPosId" required></select>
+          </div>
+          <div class="field">
+            <label for="txQty">Quantidade de cotas *</label>
+            <input id="txQty" type="number" step="1" min="1" required placeholder="Ex: 50" />
+          </div>
+          <div class="field">
+            <label for="txPrice">Preço por cota (R$) *</label>
+            <input id="txPrice" type="number" step="0.01" min="0.01" required placeholder="Ex: 96.50" />
+          </div>
+          <div class="field">
+            <label for="txFees">Taxas / custos (R$)</label>
+            <input id="txFees" type="number" step="0.01" min="0" value="0" />
+          </div>
+          <div class="field">
+            <label for="txDate">Data *</label>
+            <input id="txDate" type="date" required />
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <button type="submit" class="btn btn-primary btn-block">Registrar operação</button>
+          </div>
+        </form>
+        <p class="text-muted" style="margin:8px 0 0;">
+          Compras atualizam o preço médio ponderado. Vendas reduzem cotas e preservam o PM remanescente, registrando o resultado realizado. Proventos antigos nunca são alterados.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Histórico de movimentações</div>
+        <div id="txList"></div>
+      </div>
+    </section>
+
+    <!-- 5. ANÁLISE DE FUNDOS -->
+    <section id="view-analysis" class="view">
+      <div class="section-title">📊 Análise de Fundos (Motor 0–100)</div>
+
+      <div class="alert-box">
+        Pontuação alta não é recomendação automática de compra. Um fundo excelente pode estar caro; um fundo barato pode estar deteriorado. Dados ausentes reduzem a confiança da avaliação.
+      </div>
+
+      <div class="card">
+        <div class="section-title">Nova / Editar Análise</div>
+        <form id="analysisForm" class="form-grid cols-2">
+          <div class="field">
+            <label for="anTicker">Ticker *</label>
+            <input id="anTicker" required placeholder="Ex: HGLG11" style="text-transform:uppercase;" />
+          </div>
+          <div class="field">
+            <label for="anSector">Categoria / Setor *</label>
+            <select id="anSector">
+              <option value="Logística">Logística</option>
+              <option value="Shoppings">Shoppings</option>
+              <option value="Escritórios">Escritórios</option>
+              <option value="Renda urbana">Renda urbana/híbridos</option>
+              <option value="Papel/CRI">Papel/CRI</option>
+              <option value="FIAGRO">FIAGRO</option>
+              <option value="FI-Infra">FI-Infra</option>
+              <option value="FOF">Fundos de fundos</option>
+              <option value="Multiestratégia">Multiestratégia</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="anPvp">P/VP</label>
+            <input id="anPvp" type="number" step="0.01" placeholder="Ex: 0.96" />
+          </div>
+          <div class="field">
+            <label for="anDy">Dividend Yield 12m (%)</label>
+            <input id="anDy" type="number" step="0.01" placeholder="Ex: 10.5" />
+          </div>
+          <div class="field">
+            <label for="anQuality">Qualidade ativos & gestão (0–25)</label>
+            <input id="anQuality" type="number" min="0" max="25" value="0" />
+          </div>
+          <div class="field">
+            <label for="anValuation">Valuation & margem (0–25)</label>
+            <input id="anValuation" type="number" min="0" max="25" value="0" />
+          </div>
+          <div class="field">
+            <label for="anIncome">Renda & sustentabilidade (0–15)</label>
+            <input id="anIncome" type="number" min="0" max="15" value="0" />
+          </div>
+          <div class="field">
+            <label for="anRisk">Risco fin. e operacional (0–15)</label>
+            <input id="anRisk" type="number" min="0" max="15" value="0" />
+          </div>
+          <div class="field">
+            <label for="anGrowth">Crescimento / valorização (0–10)</label>
+            <input id="anGrowth" type="number" min="0" max="10" value="0" />
+          </div>
+          <div class="field">
+            <label for="anDiv">Diversificação / adequação (0–10)</label>
+            <input id="anDiv" type="number" min="0" max="10" value="0" />
+          </div>
+          <div class="field">
+            <label for="anSafety">Filtro de segurança</label>
+            <select id="anSafety">
+              <option value="Aprovado">Aprovado</option>
+              <option value="Alerta">Alerta</option>
+              <option value="Bloqueio">Bloqueio</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="anSource">Fonte dos dados</label>
+            <input id="anSource" placeholder="Ex: Relatório Gerencial" />
+          </div>
+          <div class="field" style="grid-column: 1 / -1;">
+            <label for="anNotes">Pontos fortes, fracos, riscos e conclusão</label>
+            <textarea id="anNotes" placeholder="Registre sua tese e riscos específicos..."></textarea>
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <button type="submit" class="btn btn-primary btn-block">Salvar análise</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="analysisList"></div>
+    </section>
+
+    <!-- 6. ESTRATÉGIA E ALOCAÇÃO -->
+    <section id="view-strategy" class="view">
+      <div class="section-title">🎯 Estratégia e Alocação</div>
+
+      <div class="alert-info">
+        Referência educacional inicial: <strong>50% Tijolo / 50% Crédito</strong>. Qualidade e margem de segurança prevalecem sobre preencher metas. Manter liquidez também é uma decisão válida.
+      </div>
+
+      <div class="card">
+        <div class="section-title">Alocação Atual vs. Meta</div>
+        <div id="allocationComparison"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Simulador de Aporte</div>
+        <form id="simForm" class="form-grid cols-2">
+          <div class="field">
+            <label for="simAmount">Valor do próximo aporte (R$)</label>
+            <input id="simAmount" type="number" step="0.01" min="0" placeholder="Ex: 2000.00" />
+          </div>
+          <div class="field">
+            <label for="simSector">Setor pretendido</label>
+            <select id="simSector">
+              <option value="Logística">Logística</option>
+              <option value="Shoppings">Shoppings</option>
+              <option value="Escritórios">Escritórios</option>
+              <option value="Renda urbana">Renda urbana</option>
+              <option value="Papel/CRI">Papel/CRI</option>
+              <option value="FIAGRO">FIAGRO</option>
+              <option value="FI-Infra">FI-Infra</option>
+            </select>
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <button type="submit" class="btn btn-gold btn-block">Simular efeito na carteira</button>
+          </div>
+        </form>
+        <div id="simResult" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Ajustar Metas (%)</div>
+        <form id="targetsForm" class="form-grid cols-2"></form>
+      </div>
+    </section>
+
+    <!-- 7. CENÁRIO ECONÔMICO -->
+    <section id="view-macro" class="view">
+      <div class="section-title">🌐 Cenário Econômico</div>
+
+      <div class="alert-box">
+        Registre os indicadores com <strong>data e fonte oficial</strong> (Banco Central SGS, IBGE, Boletim Focus). Nenhuma projeção antiga deve ser tratada como dado atual.
+      </div>
+
+      <div class="card">
+        <form id="macroForm" class="form-grid cols-2">
+          <div class="field">
+            <label for="mName">Indicador *</label>
+            <select id="mName">
+              <option value="Taxa Selic (% a.a.)">Taxa Selic (% a.a.)</option>
+              <option value="IPCA 12m (%)">IPCA 12m (%)</option>
+              <option value="PIB (%)">PIB (%)</option>
+              <option value="Desemprego (%)">Desemprego (%)</option>
+              <option value="Câmbio USD/BRL">Câmbio USD/BRL</option>
+              <option value="Curva de juros">Curva de juros</option>
+              <option value="Cenário fiscal">Cenário fiscal</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="mValue">Valor / Situação *</label>
+            <input id="mValue" required placeholder="Ex: 11,25% ou em alta" />
+          </div>
+          <div class="field">
+            <label for="mSource">Fonte *</label>
+            <input id="mSource" required placeholder="Ex: Banco Central / IBGE" />
+          </div>
+          <div class="field">
+            <label for="mDate">Data de referência *</label>
+            <input id="mDate" type="date" required />
+          </div>
+          <div class="field" style="grid-column: 1 / -1;">
+            <label for="mNote">Interpretação para FIIs (o que muda?)</label>
+            <textarea id="mNote" placeholder="Ex: Juros altos favorecem papel CDI e pressionam tijolo..."></textarea>
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <button type="submit" class="btn btn-primary btn-block">Registrar indicador</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="macroList"></div>
+    </section>
+
+    <!-- 8. BACKUP E CONFIGURAÇÕES -->
+    <section id="view-settings" class="view">
+      <div class="section-title">⚙️ Backup e Configurações</div>
+
+      <div class="alert-box">
+        <strong>Atenção:</strong> todos os dados ficam armazenados <strong>localmente neste aparelho</strong> (IndexedDB). Limpar os dados do navegador ou perder o celular pode apagar sua carteira. Faça backups em JSON com frequência.
+      </div>
+
+      <div class="card">
+        <div class="section-title">Exportar e Restaurar</div>
+        <div class="form-grid">
+          <button class="btn btn-primary btn-block" onclick="exportBackup()">⬇ Exportar backup completo (JSON)</button>
+          <div class="divider"></div>
+          <div class="field">
+            <label for="importFile">Restaurar backup (JSON)</label>
+            <input type="file" id="importFile" accept=".json,application/json" />
+          </div>
+          <button class="btn btn-outline btn-block" onclick="importBackup()">⬆ Validar e restaurar arquivo</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Dados de Demonstração</div>
+        <p class="text-muted">
+          O aplicativo inicia vazio para nunca misturar números fictícios com sua carteira real. Se quiser testar todas as telas rapidamente, você pode carregar dados de exemplo claramente identificados.
+        </p>
+        <div class="form-grid cols-2">
+          <button class="btn btn-gold" onclick="loadDemoData()">Carregar demo</button>
+          <button class="btn btn-danger" onclick="clearAllData()">Limpar tudo</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Sobre o Celeiro FIIs</div>
+        <p class="text-muted" style="margin:0;">
+          Versão: 1.0.0 (PWA Local-First)<br />
+          Perfil: Investidor 001<br />
+          Armazenamento: IndexedDB (offline, sem servidor, sem mensalidade)<br />
+          Filosofia: qualidade antes de preço, margem de segurança, renda sustentável, diversificação real e disciplina.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navegação inferior mobile -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="home" onclick="nav('home')">
+      <span class="ico">🏠</span>
+      <span>Início</span>
+    </button>
+    <button class="nav-btn" data-view="portfolio" onclick="nav('portfolio')">
+      <span class="ico">💼</span>
+      <span>Carteira</span>
+    </button>
+    <button class="nav-btn" data-view="dividends" onclick="nav('dividends')">
+      <span class="ico">💰</span>
+      <span>Proventos</span>
+    </button>
+    <button class="nav-btn" data-view="analysis" onclick="nav('analysis')">
+      <span class="ico">📊</span>
+      <span>Análise</span>
+    </button>
+    <button class="nav-btn" data-view="more" onclick="toggleDrawer(true)">
+      <span class="ico">☰</span>
+      <span>Mais</span>
+    </button>
+  </nav>
+
+  <!-- Menu "Mais" -->
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
+  <div class="drawer-sheet" id="drawerSheet">
+    <div class="section-title" style="margin-top:0;">
+      <span>Outras áreas</span>
+      <button class="btn btn-sm btn-outline" onclick="toggleDrawer(false)">Fechar</button>
+    </div>
+    <div class="drawer-grid">
+      <button class="btn btn-outline" onclick="nav('transactions'); toggleDrawer(false);">⇄ Movimentações</button>
+      <button class="btn btn-outline" onclick="nav('strategy'); toggleDrawer(false);">🎯 Estratégia</button>
+      <button class="btn btn-outline" onclick="nav('macro'); toggleDrawer(false);">🌐 Cenário Macro</button>
+      <button class="btn btn-outline" onclick="nav('settings'); toggleDrawer(false);">⚙️ Backup</button>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
