@@ -289,7 +289,12 @@ function getPortfolioTotals() {
 
 function renderHome() {
   const t = getPortfolioTotals();
-  document.getElementById('homeTotalValue').textContent = fmtBRL(t.totalMarket);
+  const reserveHero = Number(localStorage.getItem('celeiro_reserve') || 0);
+  document.getElementById('homeTotalValue').textContent = fmtBRL(t.totalMarket + reserveHero);
+  const splitEl = document.getElementById('homePatrimonySplit');
+  if (splitEl) splitEl.innerHTML = reserveHero > 0
+    ? `<span>🌾 Em FIIs: <strong>${fmtBRL(t.totalMarket)}</strong></span><span>•</span><span>🧺 Reserva de aporte: <strong>${fmtBRL(reserveHero)}</strong></span>`
+    : `<span>🌾 Tudo em FIIs</span>`;
   document.getElementById('homeFundCount').textContent = `${state.positions.length} ${state.positions.length === 1 ? 'fundo' : 'fundos'}`;
   document.getElementById('homeUnrealized').textContent = t.unrealized !== null
     ? `Resultado: ${fmtBRL(t.unrealized)}`
