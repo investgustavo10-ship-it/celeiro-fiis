@@ -375,6 +375,7 @@ function renderHome() {
     const pctReceived = expected > 0 ? Math.min(100, (received / expected) * 100) : 0;
     const goal = Number(localStorage.getItem('celeiro_income_goal') || 3000);
     const goalName = localStorage.getItem('celeiro_income_goal_name') || 'Minha meta';
+    const reserve = Number(localStorage.getItem('celeiro_reserve') || 0);
     const goalPct = goal > 0 ? Math.min(100, (expected / goal) * 100) : 0;
     panel.innerHTML = `
       <div class="income-grid">
@@ -391,6 +392,13 @@ function renderHome() {
         <input id="incomeGoalName" type="text" placeholder="Nome da meta (ex.: Começar a viver)" style="flex:1;" aria-label="Nome da meta" />
         <input id="incomeGoalInput" type="number" step="10" min="1" placeholder="Ex.: 100" style="width:96px;" aria-label="Nova meta de renda mensal em reais" />
         <button class="btn btn-sm btn-gold" onclick="saveIncomeGoal()">Salvar</button>
+      </div>
+      <div class="divider"></div>
+      <div class="row-between"><strong>🧺 Reserva de aporte: ${fmtBRL(reserve)}</strong></div>
+      <div class="text-muted">Dinheiro guardado em CDB ou outra corretora, esperando a hora de virar fundo imobiliário.${reserve > 0 && goal > expected ? ` Se aportar tudo, sua renda sobe cerca de ${fmtBRL(reserve * 0.01)}/mês.` : ''}</div>
+      <div style="display:flex;gap:8px;margin:8px 0;">
+        <input id="reserveInput" type="number" step="100" min="0" placeholder="Ex.: 20000" style="flex:1;" aria-label="Valor da reserva de aporte em reais" />
+        <button class="btn btn-sm btn-outline" onclick="saveReserve()">Salvar reserva</button>
       </div>
       <div class="goal-ladder">${GOAL_LADDER.map((g) => `
         <button class="goal-step ${expected >= g.value ? 'done' : ''} ${goal === g.value ? 'current' : ''}" onclick="setGoal(${g.value}, '${g.name}')">
@@ -1038,6 +1046,15 @@ const GOAL_LADDER = [
   { value: 5000, icon: '🕊️', name: 'Independência financeira' },
   { value: 10000, icon: '🌍', name: 'Liberdade geográfica' }
 ];
+
+function saveReserve() {
+  const el = document.getElementById('reserveInput');
+  const v = Number(el && el.value);
+  if (isNaN(v) || v < 0) { toast('Digite o valor da reserva, ex.: 20000'); return; }
+  localStorage.setItem('celeiro_reserve', String(v));
+  renderAll();
+  toast(v > 0 ? `Reserva de aporte salva: ${fmtBRL(v)} 🧺` : 'Reserva zerada.');
+}
 
 function setGoal(value, name) {
   localStorage.setItem('celeiro_income_goal', String(value));
