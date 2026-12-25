@@ -934,9 +934,9 @@ function registerSW() {
 
 /* ---------- Inicialização ---------- */
 document.addEventListener('DOMContentLoaded', async () => {
+  registerSW();
   await openDB();
   await loadState();
   bindEvents();
   renderAll();
-  registerSW();
 });
