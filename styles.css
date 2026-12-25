@@ -587,3 +587,11 @@ body.privacy #portfolioList, body.privacy #homeRecentDivs { filter: blur(7px); }
 .donut { width: 232px; height: 232px; filter: drop-shadow(0 4px 10px rgba(18,53,36,.18)); }
 .donut-center-label { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
 .donut-center-value { font-size: 12px; }
+
+/* v1.6 — escada de metas humanizadas */
+.goal-ladder { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.goal-step { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%;
+  padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text); font-size: 14px; cursor: pointer; text-align: left; }
+.goal-step.done { background: var(--gold-100); border-color: var(--gold-500); }
+.goal-step.current { outline: 2px solid var(--green-700); font-weight: 700; }

@@ -379,6 +379,7 @@ function renderHome() {
     const pending = Math.max(0, expected - received);
     const pctReceived = expected > 0 ? Math.min(100, (received / expected) * 100) : 0;
     const goal = Number(localStorage.getItem('celeiro_income_goal') || 3000);
+    const goalName = localStorage.getItem('celeiro_income_goal_name') || 'Minha meta';
     const goalPct = goal > 0 ? Math.min(100, (expected / goal) * 100) : 0;
     panel.innerHTML = `
       <div class="income-grid">
@@ -390,10 +391,16 @@ function renderHome() {
       <div class="income-bar"><div class="income-bar-fill" style="width:${pctReceived}%"></div></div>
       <div class="text-muted">${fmtPct(pctReceived)} do previsto já caiu • Recebido no ano: <strong>${fmtBRL(t.divYear)}</strong></div>
       <div class="divider"></div>
-      <div class="row-between"><strong>🎯 Minha meta: ${fmtBRL(goal)}/mês</strong><span>${fmtPct(goalPct)}</span></div>
+      <div class="row-between"><strong>🎯 ${goalName}: ${fmtBRL(goal)}/mês</strong><span>${fmtPct(goalPct)}</span></div>
       <div style="display:flex;gap:8px;margin:8px 0;">
-        <input id="incomeGoalInput" type="number" step="10" min="1" placeholder="Ex.: 100" style="flex:1;" aria-label="Nova meta de renda mensal em reais" />
-        <button class="btn btn-sm btn-gold" onclick="saveIncomeGoal()">Salvar meta</button>
+        <input id="incomeGoalName" type="text" placeholder="Nome da meta (ex.: Começar a viver)" style="flex:1;" aria-label="Nome da meta" />
+        <input id="incomeGoalInput" type="number" step="10" min="1" placeholder="Ex.: 100" style="width:96px;" aria-label="Nova meta de renda mensal em reais" />
+        <button class="btn btn-sm btn-gold" onclick="saveIncomeGoal()">Salvar</button>
+      </div>
+      <div class="goal-ladder">${GOAL_LADDER.map((g) => `
+        <button class="goal-step ${expected >= g.value ? 'done' : ''} ${goal === g.value ? 'current' : ''}" onclick="setGoal(${g.value}, '${g.name}')">
+          <span>${expected >= g.value ? '✅' : g.icon} ${g.name}</span><strong>${fmtBRL(g.value)}/mês</strong>
+        </button>`).join('')}
       </div>
       <div class="income-bar"><div class="income-bar-fill" style="width:${goalPct}%"></div></div>
       <div class="text-muted">${expected >= goal ? 'Meta atingida — efeito bola de neve ativado! ❄️' : `Faltam ${fmtBRL(goal - expected)}/mês. Reinvestindo os proventos, suas cotas começam a comprar cotas sozinhas.`}</div>`;
@@ -1027,13 +1034,70 @@ function bindEvents() {
   });
 }
 
+const GOAL_LADDER = [
+  { value: 50, icon: '🌱', name: 'Semente plantada' },
+  { value: 100, icon: '🌾', name: 'Primeira colheita' },
+  { value: 500, icon: '🍃', name: 'Respiro no mês' },
+  { value: 1000, icon: '🏡', name: 'Renda que ajuda em casa' },
+  { value: 3000, icon: '☀️', name: 'Começar a viver' },
+  { value: 5000, icon: '🕊️', name: 'Independência financeira' },
+  { value: 10000, icon: '🌍', name: 'Liberdade geográfica' }
+];
+
+function setGoal(value, name) {
+  localStorage.setItem('celeiro_income_goal', String(value));
+  localStorage.setItem('celeiro_income_goal_name', name);
+  renderAll();
+  toast(`Meta: ${name} — ${fmtBRL(value)}/mês 🎯`);
+}
+
 function saveIncomeGoal() {
   const el = document.getElementById('incomeGoalInput');
   const v = Number(el && el.value);
   if (!v || v <= 0) { toast('Digite o valor da meta, ex.: 100'); return; }
   localStorage.setItem('celeiro_income_goal', String(v));
+  const nameEl = document.getElementById('incomeGoalName');
+  const name = nameEl && nameEl.value.trim();
+  if (name) localStorage.setItem('celeiro_income_goal_name', name);
   renderAll();
   toast(`Meta salva: ${fmtBRL(v)}/mês 🎯`);
+}
+
+/* ---------- Alertas de pagamento (só fundos da carteira) ---------- */
+async function enablePaymentAlerts() {
+  if (!('Notification' in window)) { toast('Este aparelho não suporta alertas.'); return; }
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    localStorage.setItem('celeiro_alerts_on', '1');
+    toast('Alertas ativados 🔔 Vou avisar no dia do pagamento.');
+    checkPaymentAlerts(true);
+  } else {
+    toast('Permissão negada. Ative as notificações do Celeiro nas configurações do celular.');
+  }
+  renderAll();
+}
+
+function checkPaymentAlerts() {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const today = new Date();
+  const stamp = today.toISOString().slice(0, 10);
+  state.positions.forEach((p) => {
+    const day = PAYMENT_DAYS[p.ticker];
+    if (!day || !LAST_DIVIDENDS[p.ticker]) return;
+    const diff = day - today.getDate();
+    if (diff !== 0 && diff !== 1) return;
+    const key = `celeiro_alert_${stamp}_${p.ticker}`;
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, '1');
+    const value = fmtBRL(p.qty * LAST_DIVIDENDS[p.ticker]);
+    const title = diff === 0 ? `💰 Hoje cai ${value} do ${p.ticker}` : `🌾 Amanhã cai ${value} do ${p.ticker}`;
+    const body = 'Previsto pelo último provento, se o fundo repetir. Abra o Celeiro FIIs para ver seu calendário.';
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+      navigator.serviceWorker.ready.then((reg) => reg.showNotification(title, { body, icon: './icon-192.png' })).catch(() => new Notification(title, { body }));
+    } else {
+      new Notification(title, { body });
+    }
+  });
 }
 
 function togglePrivacy() {
@@ -1136,4 +1200,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadState();
   bindEvents();
   renderAll();
+  checkPaymentAlerts();
 });

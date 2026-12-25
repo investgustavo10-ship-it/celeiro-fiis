@@ -79,6 +79,7 @@
         <div class="form-grid cols-2">
           <button class="btn btn-gold" id="btnEstIncome" onclick="applyEstimatedIncome()">💰 Renda pelo último provento</button>
           <button class="btn btn-primary" id="btnUpdatePrices" onclick="updatePrices()">↻ Atualizar preços</button>
+          <button class="btn btn-outline" onclick="enablePaymentAlerts()">🔔 Ativar alertas de pagamento</button>
         </div>
         <p class="text-muted" id="updateStatus" style="margin:8px 0 0;">Renda estimada com base no último provento pago (dez/2026), se os fundos repetirem. Preços via brapi.dev (chave gratuita em Mais → Backup).</p>
       </div>
@@ -531,7 +532,7 @@
       <div class="card">
         <div class="section-title">Sobre o Celeiro FIIs</div>
         <p class="text-muted" style="margin:0;">
-          Versão: 1.5.0 (PWA Local-First)<br />
+          Versão: 1.6.0 (PWA Local-First)<br />
           Perfil: Investidor 001<br />
           Armazenamento: IndexedDB (offline, sem servidor, sem mensalidade)<br />
           Filosofia: qualidade antes de preço, margem de segurança, renda sustentável, diversificação real e disciplina.
