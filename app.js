@@ -243,6 +243,7 @@ function renderAll() {
   renderTransactions();
   renderAnalyses();
   renderSimpleAnalysis();
+  renderPriceCeilingFunds();
   renderStrategy();
   renderMacro();
 }
@@ -679,6 +680,57 @@ function renderTransactions() {
         ${tx.realized !== null && tx.realized !== undefined ? ` • Resultado realizado: <strong class="${tx.realized >= 0 ? 'text-ok' : 'text-danger'}">${fmtBRL(tx.realized)}</strong>` : ''}
       </div>
     </div>`).join('');
+}
+
+/* ---------- Preço teto (Bazin adaptado para FIIs) ---------- */
+function renderPriceCeilingFunds() {
+  const sel = document.getElementById('ptFund');
+  if (!sel) return;
+  const current = sel.value;
+  sel.innerHTML = '<option value="">Digitar manualmente</option>' + state.positions.map((p) =>
+    `<option value="${p.ticker}">${p.ticker}</option>`).join('');
+  if (current) sel.value = current;
+}
+function fillPriceCeiling() {
+  const sel = document.getElementById('ptFund');
+  const p = state.positions.find((x) => x.ticker === (sel && sel.value));
+  if (!p) return;
+  const priceEl = document.getElementById('ptPrice');
+  const divEl = document.getElementById('ptDiv');
+  if (priceEl && p.marketPrice) { priceEl.value = String(Math.round(p.marketPrice * 100)); maskMoney(priceEl); }
+  const div = p.estDivPerShare || LAST_DIVIDENDS[p.ticker] || 0;
+  if (divEl && div) { divEl.value = String(Math.round(div * 100)); maskMoney(divEl); }
+  calcPriceCeiling();
+}
+function calcPriceCeiling() {
+  const el = document.getElementById('ptResult');
+  if (!el) return;
+  const price = parseMoneyBR(document.getElementById('ptPrice').value);
+  const div = parseMoneyBR(document.getElementById('ptDiv').value);
+  const dyMin = Number(document.getElementById('ptDy').value);
+  const vpc = parseMoneyBR(document.getElementById('ptVpc').value);
+  if (!price || !div || !dyMin) {
+    el.innerHTML = '<div class="alert-box">Preencha cotação, dividendo mensal e o rendimento mínimo que você exige.</div>';
+    return;
+  }
+  const annual = div * 12;
+  const ceiling = annual / (dyMin / 100);
+  const margin = ((ceiling - price) / price) * 100;
+  const dyNow = (annual / price) * 100;
+  const below = price <= ceiling;
+  const pvpNow = vpc > 0 ? (price / vpc).toFixed(2).replace('.', ',') : '—';
+  const pvpCeil = vpc > 0 ? (ceiling / vpc).toFixed(2).replace('.', ',') : '—';
+  el.innerHTML = `
+    <div class="income-grid">
+      <div class="income-box"><div class="label">Preço teto</div><div class="val">${fmtBRL(ceiling)}</div></div>
+      <div class="income-box"><div class="label">Cotação atual</div><div class="val">${fmtBRL(price)}</div></div>
+      <div class="income-box"><div class="label">Rende hoje</div><div class="val">${fmtPct(dyNow)}/ano</div></div>
+      <div class="income-box"><div class="label">Margem de segurança</div><div class="val">${margin >= 0 ? '+' : ''}${fmtPct(margin)}</div></div>
+    </div>
+    <p style="margin:10px 0 0;">${below
+      ? `🟢 <strong>Abaixo do preço teto.</strong> Pagando ${fmtBRL(price)}, o fundo rende ${fmtPct(dyNow)} ao ano, acima dos ${fmtPct(dyMin)} que você exige.`
+      : `🔴 <strong>Acima do preço teto.</strong> Para render ${fmtPct(dyMin)} ao ano, o máximo seria ${fmtBRL(ceiling)}. Hoje rende ${fmtPct(dyNow)} ao ano.`}</p>
+    <p class="text-muted" style="margin:6px 0 0;">P/VP atual: ${pvpNow} • P/VP no preço teto: ${pvpCeil} • Dividendo anual recorrente: ${fmtBRL(annual)}/cota</p>`;
 }
 
 function renderSimpleAnalysis() {

@@ -287,6 +287,20 @@
 
     <!-- 5. ANÁLISE DE FUNDOS -->
     <section id="view-analysis" class="view">
+      <div class="section-title">🎯 Qual o preço máximo pra comprar?</div>
+      <div class="card">
+        <p class="text-muted" style="margin-top:0;">Calculadora de <strong>preço teto</strong> pelo método de Bazin adaptado para FIIs: quanto você pode pagar, no máximo, para o fundo render o que você exige. Escolha um fundo da sua carteira ou digite os valores.</p>
+        <div class="form-grid cols-2">
+          <div class="field"><label for="ptFund">Fundo da minha carteira</label><select id="ptFund" onchange="fillPriceCeiling()"></select></div>
+          <div class="field"><label for="ptPrice">Cotação atual (R$)</label><input id="ptPrice" type="text" inputmode="numeric" placeholder="Ex.: 100,00" oninput="maskMoney(this)" /></div>
+          <div class="field"><label for="ptDiv">Dividendo mensal recorrente (R$/cota)</label><input id="ptDiv" type="text" inputmode="numeric" placeholder="Ex.: 0,90" oninput="maskMoney(this)" /></div>
+          <div class="field"><label for="ptDy">Rendimento mínimo que eu exijo (% ao ano)</label><input id="ptDy" type="number" step="0.1" value="9" /></div>
+          <div class="field"><label for="ptVpc">Valor patrimonial por cota (R$, opcional)</label><input id="ptVpc" type="text" inputmode="numeric" placeholder="Ex.: 105,00" oninput="maskMoney(this)" /></div>
+        </div>
+        <button class="btn btn-gold btn-block" onclick="calcPriceCeiling()" style="margin-top:10px;">🎯 Calcular preço teto</button>
+        <div id="ptResult" style="margin-top:10px;"></div>
+        <p class="text-muted">Use o dividendo recorrente, sem pagamentos extraordinários. Em fundo de papel, olhe também o P/VP: perto de 1,00 é o normal. Isto é uma conta educacional, não recomendação de compra.</p>
+      </div>
       <div class="section-title">🔎 Esse fundo está pagando bem?</div>
       <div class="card">
         <p class="text-muted" style="margin-top:0;">Semáforo simples dos fundos da sua carteira, pelo último provento. Verde: pagando bem. Amarelo: pagando ok. Vermelho: pagando pouco — olhe com calma antes de aportar mais. Isto não é recomendação de compra.</p>
@@ -515,7 +529,7 @@
       <div class="card">
         <div class="section-title">Sobre o Celeiro FIIs</div>
         <p class="text-muted" style="margin:0;">
-          Versão: 2.2.0 (PWA Local-First)<br />
+          Versão: 2.3.0 (PWA Local-First)<br />
           Perfil: Investidor 001<br />
           Armazenamento: IndexedDB (offline, sem servidor, sem mensalidade)<br />
           Filosofia: qualidade antes de preço, margem de segurança, renda sustentável, diversificação real e disciplina.
