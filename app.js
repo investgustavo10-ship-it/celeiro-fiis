@@ -389,7 +389,11 @@ function renderHome() {
       <div class="income-bar"><div class="income-bar-fill" style="width:${pctReceived}%"></div></div>
       <div class="text-muted">${fmtPct(pctReceived)} do previsto já caiu • Recebido no ano: <strong>${fmtBRL(t.divYear)}</strong></div>
       <div class="divider"></div>
-      <div class="row-between"><strong>🎯 Meta de renda: ${fmtBRL(goal)}/mês</strong><span>${fmtPct(goalPct)}</span></div>
+      <div class="row-between"><strong>🎯 Minha meta: ${fmtBRL(goal)}/mês</strong><span>${fmtPct(goalPct)}</span></div>
+      <div style="display:flex;gap:8px;margin:8px 0;">
+        <input id="incomeGoalInput" type="number" step="10" min="1" placeholder="Ex.: 100" style="flex:1;" aria-label="Nova meta de renda mensal em reais" />
+        <button class="btn btn-sm btn-gold" onclick="saveIncomeGoal()">Salvar meta</button>
+      </div>
       <div class="income-bar"><div class="income-bar-fill" style="width:${goalPct}%"></div></div>
       <div class="text-muted">${expected >= goal ? 'Meta atingida — efeito bola de neve ativado! ❄️' : `Faltam ${fmtBRL(goal - expected)}/mês. Reinvestindo os proventos, suas cotas começam a comprar cotas sozinhas.`}</div>`;
   }
@@ -1020,6 +1024,15 @@ function bindEvents() {
     renderAll();
     toast('Indicador macro registrado.');
   });
+}
+
+function saveIncomeGoal() {
+  const el = document.getElementById('incomeGoalInput');
+  const v = Number(el && el.value);
+  if (!v || v <= 0) { toast('Digite o valor da meta, ex.: 100'); return; }
+  localStorage.setItem('celeiro_income_goal', String(v));
+  renderAll();
+  toast(`Meta salva: ${fmtBRL(v)}/mês 🎯`);
 }
 
 function togglePrivacy() {
