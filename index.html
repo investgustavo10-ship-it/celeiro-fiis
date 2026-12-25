@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Celeiro FIIs — Inteligência Patrimonial</title>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="icon" href="./icon-192.png" type="image/png" />
-  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="icon" href="./icons/icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -43,7 +43,7 @@
         <div class="kpi">
           <div class="label">Renda mensal estimada</div>
           <div class="val" id="homeEstIncome">R$ 0,00</div>
-          <div class="hint">Estimativa cadastrada</div>
+          <div class="hint" id="homeEstIncomeHint">Estimativa cadastrada</div>
         </div>
         <div class="kpi">
           <div class="label">Proventos no mês</div>
@@ -69,11 +69,25 @@
         <button class="btn btn-outline" onclick="nav('analysis')">📊 Analisar</button>
       </div>
 
+      <div class="card">
+        <div class="section-title">Atualizar carteira</div>
+        <div class="form-grid cols-2">
+          <button class="btn btn-gold" id="btnEstIncome" onclick="applyEstimatedIncome()">💰 Renda pelo último provento</button>
+          <button class="btn btn-primary" id="btnUpdatePrices" onclick="updatePrices()">↻ Atualizar preços</button>
+        </div>
+        <p class="text-muted" id="updateStatus" style="margin:8px 0 0;">Renda estimada com base no último provento pago (dez/2026), se os fundos repetirem. Preços via brapi.dev (chave gratuita em Mais → Backup).</p>
+      </div>
+
       <div id="homeAlerts"></div>
 
       <div class="card">
         <div class="section-title">Distribuição por setor</div>
         <div id="homeSectorDist"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Resultado por fundo</div>
+        <div id="homeFundResults"></div>
       </div>
 
       <div class="card">
@@ -481,6 +495,18 @@
       </div>
 
       <div class="card">
+        <div class="section-title">Atualização de preços (brapi.dev)</div>
+        <p class="text-muted">Crie uma conta gratuita em brapi.dev, copie sua chave (token) e cole aqui uma única vez. A chave fica guardada só neste aparelho e permite o botão "Atualizar preços" buscar a cotação do último pregão.</p>
+        <div class="form-grid">
+          <div class="field">
+            <label for="brapiToken">Chave brapi.dev</label>
+            <input id="brapiToken" type="password" placeholder="Cole sua chave aqui" autocomplete="off" />
+          </div>
+          <button class="btn btn-primary btn-block" onclick="saveBrapiToken()">Salvar chave neste aparelho</button>
+        </div>
+      </div>
+
+      <div class="card">
         <div class="section-title">Dados de Demonstração</div>
         <p class="text-muted">
           O aplicativo inicia vazio para nunca misturar números fictícios com sua carteira real. Se quiser testar todas as telas rapidamente, você pode carregar dados de exemplo claramente identificados.
@@ -494,7 +520,7 @@
       <div class="card">
         <div class="section-title">Sobre o Celeiro FIIs</div>
         <p class="text-muted" style="margin:0;">
-          Versão: 1.0.0 (PWA Local-First)<br />
+          Versão: 1.1.0 (PWA Local-First)<br />
           Perfil: Investidor 001<br />
           Armazenamento: IndexedDB (offline, sem servidor, sem mensalidade)<br />
           Filosofia: qualidade antes de preço, margem de segurança, renda sustentável, diversificação real e disciplina.

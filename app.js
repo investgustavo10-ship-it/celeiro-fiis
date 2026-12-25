@@ -5,6 +5,21 @@ const DB_NAME = 'celeiro_fiis_db';
 const DB_VERSION = 1;
 const SCHEMA_VERSION = '1.0.0';
 
+/* Último provento mensal pago por cota (dez/2026) — base da renda estimada.
+   Valores recorrentes pesquisados em 25/12/2026; não é garantia de repetição. */
+const LAST_DIVIDENDS = {
+  RBRY11: 1.00, SNEL11: 0.10, VRTA11: 0.85, TRXF11: 0.93, GARE11: 0.083,
+  FATN11: 0.80, BRCO11: 0.91, MCCI11: 1.00, KNUQ11: 1.06, XPML11: 0.80,
+  HGRU11: 0.95, BTLG11: 0.81, PMLL11: 1.00, VISC11: 0.84
+};
+const LAST_DIVIDENDS_LABEL = 'dez/2026';
+
+const SECTOR_COLORS = {
+  'Shoppings': '#c5a059', 'Logística': '#1b4d34', 'Papel/CRI': '#7a9e43',
+  'Renda urbana': '#2e7d5b', 'Escritórios': '#8a6d3b', 'FIAGRO': '#b07d1b',
+  'FI-Infra': '#4a7c8c', 'FOF': '#6b7c8d', 'Multiestratégia': '#5b6861'
+};
+
 const DEFAULT_TARGETS = {
   'Escritórios': 6,
   'Logística': 18,
@@ -274,6 +289,10 @@ function renderHome() {
     ? `Resultado: ${fmtBRL(t.unrealized)}`
     : 'Resultado: informe PM e cotação';
   document.getElementById('homeEstIncome').textContent = fmtBRL(t.estIncome);
+  const estHint = document.getElementById('homeEstIncomeHint');
+  if (estHint) estHint.textContent = t.estIncome > 0
+    ? `Se repetir o provento de ${LAST_DIVIDENDS_LABEL}`
+    : 'Toque em "Renda pelo último provento"';
   document.getElementById('homeDivMonth').textContent = fmtBRL(t.divMonth);
   document.getElementById('homeDivYear').textContent = fmtBRL(t.divYear);
   document.getElementById('homeYearLabel').textContent = `Ano de ${t.curYear}`;
@@ -295,20 +314,54 @@ function renderHome() {
   }
   alertsEl.innerHTML = alerts.join('');
 
-  // Distribuição por setor
+  // Distribuição por setor (donut + comparação com a meta)
   const distEl = document.getElementById('homeSectorDist');
   if (t.totalMarket <= 0) {
     distEl.innerHTML = '<div class="empty-state"><strong>Sem posições ainda</strong>Cadastre seus fundos para visualizar a distribuição por setor.</div>';
   } else {
-    distEl.innerHTML = Object.entries(t.bySector)
-      .sort((a, b) => b[1] - a[1])
-      .map(([sec, val]) => {
-        const pct = (val / t.totalMarket) * 100;
+    const entries = Object.entries(t.bySector).sort((x, y) => y[1] - x[1]);
+    const R = 52, C = 2 * Math.PI * R;
+    let acc = 0;
+    const arcs = entries.map(([sec, val]) => {
+      const frac = val / t.totalMarket;
+      const dash = `${Math.max(0, frac * C - 2)} ${C}`;
+      const off = -acc * C;
+      acc += frac;
+      return `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${SECTOR_COLORS[sec] || '#5b6861'}" stroke-width="22" stroke-dasharray="${dash}" stroke-dashoffset="${off}" transform="rotate(-90 70 70)"></circle>`;
+    }).join('');
+    const legend = entries.map(([sec, val]) => {
+      const pct = (val / t.totalMarket) * 100;
+      const target = state.targets[sec];
+      const diff = target !== undefined ? pct - target : null;
+      const diffHtml = diff === null ? '' :
+        ` <span class="${Math.abs(diff) <= 5 ? 'text-muted' : (diff > 0 ? 'text-warn' : 'text-ok')}">(${diff >= 0 ? '+' : ''}${fmtPct(diff)} vs. meta ${fmtPct(target)})</span>`;
+      return `<div class="list-item">
+        <div class="row-between"><span><span class="sector-dot" style="background:${SECTOR_COLORS[sec] || '#5b6861'}"></span><strong>${sec}</strong></span><span>${fmtBRL(val)} (${fmtPct(pct)})${diffHtml}</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, pct)}%;background:${SECTOR_COLORS[sec] || '#5b6861'}"></div>${target !== undefined ? `<div class="target-marker" style="left:${Math.min(100, target)}%" title="Meta ${fmtPct(target)}"></div>` : ''}</div>
+      </div>`;
+    }).join('');
+    distEl.innerHTML = `<div class="donut-wrap"><svg viewBox="0 0 140 140" class="donut" role="img" aria-label="Distribuição por setor">${arcs}<text x="70" y="66" text-anchor="middle" class="donut-center-label">Patrimônio</text><text x="70" y="84" text-anchor="middle" class="donut-center-value">${fmtBRL(t.totalMarket)}</text></svg></div>` + legend;
+  }
+
+  // Resultado por fundo (ganho/perda)
+  const resEl = document.getElementById('homeFundResults');
+  if (resEl) {
+    if (state.positions.length === 0) {
+      resEl.innerHTML = '<div class="empty-state"><strong>Sem posições ainda</strong>O resultado de cada fundo aparece aqui.</div>';
+    } else {
+      const rows = state.positions.map((p) => ({ p, m: FinanceEngine.calcPositionMetrics(p) }))
+        .filter((r) => r.m.unrealized !== null)
+        .sort((x, y) => y.m.unrealizedPct - x.m.unrealizedPct);
+      const maxAbs = Math.max(1, ...rows.map((r) => Math.abs(r.m.unrealizedPct)));
+      resEl.innerHTML = rows.map(({ p, m }) => {
+        const pos = m.unrealized >= 0;
+        const w = Math.max(2, (Math.abs(m.unrealizedPct) / maxAbs) * 100);
         return `<div class="list-item">
-          <div class="row-between"><strong>${sec}</strong><span>${fmtBRL(val)} (${fmtPct(pct)})</span></div>
-          <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, pct)}%"></div></div>
+          <div class="row-between"><span><span class="ticker-pill">${p.ticker}</span> <span class="text-muted">${p.sector}</span></span><strong class="${pos ? 'text-ok' : 'text-danger'}">${fmtBRL(m.unrealized)} (${fmtPct(m.unrealizedPct)})</strong></div>
+          <div class="result-track"><div class="result-fill ${pos ? 'pos' : 'neg'}" style="width:${w}%"></div></div>
         </div>`;
-      }).join('');
+      }).join('') || '<div class="empty-state"><strong>Informe PM e cotação</strong>Para ver o resultado por fundo.</div>';
+    }
   }
 
   // Últimos proventos
@@ -916,6 +969,70 @@ function bindEvents() {
     renderAll();
     toast('Indicador macro registrado.');
   });
+}
+
+/* ---------- Renda estimada e preços ---------- */
+async function applyEstimatedIncome() {
+  let applied = 0;
+  for (const p of state.positions) {
+    const v = LAST_DIVIDENDS[p.ticker];
+    if (v !== undefined) {
+      p.estDivPerShare = v;
+      await dbPut('positions', p);
+      applied++;
+    }
+  }
+  await loadState();
+  renderAll();
+  const t = getPortfolioTotals();
+  const st = document.getElementById('updateStatus');
+  if (st) st.textContent = applied
+    ? `Renda estimada atualizada pelo último provento (${LAST_DIVIDENDS_LABEL}): ${fmtBRL(t.estIncome)}/mês se os fundos repetirem o pagamento.`
+    : 'Nenhum fundo da carteira está na lista de proventos conhecidos.';
+  toast(applied ? `Renda estimada: ${fmtBRL(t.estIncome)}/mês` : 'Nenhum fundo atualizado.');
+}
+
+function saveBrapiToken() {
+  const el = document.getElementById('brapiToken');
+  const token = (el.value || '').trim();
+  if (!token) { toast('Cole a chave primeiro.'); return; }
+  localStorage.setItem('celeiro_brapi_token', token);
+  el.value = '';
+  el.placeholder = 'Chave salva neste aparelho ✓';
+  toast('Chave salva neste aparelho.');
+}
+
+async function updatePrices() {
+  const token = localStorage.getItem('celeiro_brapi_token');
+  const st = document.getElementById('updateStatus');
+  const btn = document.getElementById('btnUpdatePrices');
+  if (!token) {
+    if (st) st.textContent = 'Para atualizar preços, crie uma conta gratuita em brapi.dev e cole sua chave em Mais → Backup → Atualização de preços.';
+    toast('Falta a chave gratuita da brapi.dev.');
+    return;
+  }
+  if (!state.positions.length) { toast('Carteira vazia.'); return; }
+  btn.disabled = true;
+  let ok = 0, fail = 0;
+  for (const p of state.positions) {
+    try {
+      const r = await fetch(`https://brapi.dev/api/v2/stocks/quote?symbols=${encodeURIComponent(p.ticker)}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const j = await r.json();
+      const price = j && j.results && j.results[0] && j.results[0].data && j.results[0].data.regularMarketPrice;
+      if (price > 0) { p.marketPrice = price; await dbPut('positions', p); ok++; }
+      else fail++;
+    } catch (e) { fail++; }
+    if (st) st.textContent = `Atualizando preços... ${ok + fail}/${state.positions.length}`;
+  }
+  btn.disabled = false;
+  await loadState();
+  renderAll();
+  if (st) st.textContent = ok
+    ? `Preços atualizados: ${ok} fundo(s)${fail ? `, ${fail} sem cotação` : ''}. Cotação do último pregão (brapi.dev).`
+    : 'Não consegui buscar as cotações. Confira a chave e a internet.';
+  toast(ok ? `Preços atualizados (${ok})` : 'Falha ao atualizar preços.');
 }
 
 /* ---------- Service Worker & Status ---------- */
