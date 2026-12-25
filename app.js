@@ -13,6 +13,12 @@ const LAST_DIVIDENDS = {
   HGRU11: 0.95, BTLG11: 0.81, PMLL11: 1.00, VISC11: 0.84
 };
 const LAST_DIVIDENDS_LABEL = 'dez/2026';
+/* Dia típico de pagamento de cada fundo (padrão observado em dez/2026) */
+const PAYMENT_DAYS = {
+  RBRY11: 16, SNEL11: 23, VRTA11: 15, TRXF11: 14, GARE11: 7, FATN11: 14,
+  BRCO11: 14, MCCI11: 17, KNUQ11: 10, XPML11: 23, HGRU11: 14, BTLG11: 23,
+  PMLL11: 14, VISC11: 14
+};
 
 const SECTOR_COLORS = {
   'Shoppings': '#c5a059', 'Logística': '#1b4d34', 'Papel/CRI': '#7a9e43',
@@ -362,6 +368,51 @@ function renderHome() {
         </div>`;
       }).join('') || '<div class="empty-state"><strong>Informe PM e cotação</strong>Para ver o resultado por fundo.</div>';
     }
+  }
+
+  // Painel de renda: este mês, recebido, a receber, próximo mês, ano e meta
+  const panel = document.getElementById('homeIncomePanel');
+  if (panel) {
+    const expected = t.estIncome;
+    const received = t.divMonth;
+    const pending = Math.max(0, expected - received);
+    const pctReceived = expected > 0 ? Math.min(100, (received / expected) * 100) : 0;
+    const goal = Number(localStorage.getItem('celeiro_income_goal') || 3000);
+    const goalPct = goal > 0 ? Math.min(100, (expected / goal) * 100) : 0;
+    panel.innerHTML = `
+      <div class="income-grid">
+        <div class="income-box"><div class="label">Previsto este mês</div><div class="val">${fmtBRL(expected)}</div></div>
+        <div class="income-box"><div class="label">Próximo mês (previsto)</div><div class="val">${fmtBRL(expected)}</div></div>
+        <div class="income-box"><div class="label">Já recebido no mês</div><div class="val">${fmtBRL(received)}</div></div>
+        <div class="income-box"><div class="label">Ainda a receber</div><div class="val">${fmtBRL(pending)}</div></div>
+      </div>
+      <div class="income-bar"><div class="income-bar-fill" style="width:${pctReceived}%"></div></div>
+      <div class="text-muted">${fmtPct(pctReceived)} do previsto já caiu • Recebido no ano: <strong>${fmtBRL(t.divYear)}</strong></div>
+      <div class="divider"></div>
+      <div class="row-between"><strong>🎯 Meta de renda: ${fmtBRL(goal)}/mês</strong><span>${fmtPct(goalPct)}</span></div>
+      <div class="income-bar"><div class="income-bar-fill" style="width:${goalPct}%"></div></div>
+      <div class="text-muted">${expected >= goal ? 'Meta atingida — efeito bola de neve ativado! ❄️' : `Faltam ${fmtBRL(goal - expected)}/mês. Reinvestindo os proventos, suas cotas começam a comprar cotas sozinhas.`}</div>`;
+  }
+
+  // Calendário de próximos pagamentos
+  const calEl = document.getElementById('homeCalendar');
+  if (calEl) {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const items = state.positions
+      .filter((p) => PAYMENT_DAYS[p.ticker] && LAST_DIVIDENDS[p.ticker])
+      .map((p) => {
+        const day = PAYMENT_DAYS[p.ticker];
+        let d = new Date(today.getFullYear(), today.getMonth(), day);
+        if (d < today) d = new Date(today.getFullYear(), today.getMonth() + 1, day);
+        return { p, d, value: p.qty * LAST_DIVIDENDS[p.ticker] };
+      })
+      .sort((x, y) => x.d - y.d);
+    calEl.innerHTML = items.length ? items.map(({ p, d, value }) => `
+      <div class="list-item"><div class="row-between">
+        <span><span class="ticker-pill">${p.ticker}</span> <span class="text-muted">${d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</span></span>
+        <strong class="text-ok">${fmtBRL(value)}</strong>
+      </div></div>`).join('')
+      : '<div class="empty-state"><strong>Sem previsão ainda</strong>Toque em "Renda pelo último provento" para ver o calendário.</div>';
   }
 
   // Últimos proventos
@@ -969,6 +1020,12 @@ function bindEvents() {
     renderAll();
     toast('Indicador macro registrado.');
   });
+}
+
+function togglePrivacy() {
+  const on = document.body.classList.toggle('privacy');
+  const btn = document.getElementById('btnPrivacy');
+  if (btn) btn.textContent = on ? '👁 Mostrar valores' : '👁 Esconder valores';
 }
 
 /* ---------- Renda estimada e preços ---------- */

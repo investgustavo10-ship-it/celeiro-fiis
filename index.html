@@ -39,6 +39,11 @@
         </div>
       </div>
 
+      <div class="card">
+        <div class="section-title"><span>💰 Sua renda de proventos</span><button class="btn btn-sm btn-outline" onclick="togglePrivacy()" id="btnPrivacy">👁 Esconder valores</button></div>
+        <div id="homeIncomePanel"></div>
+      </div>
+
       <div class="kpi-grid">
         <div class="kpi">
           <div class="label">Renda mensal estimada</div>
@@ -88,6 +93,12 @@
       <div class="card">
         <div class="section-title">Resultado por fundo</div>
         <div id="homeFundResults"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">📅 Próximos pagamentos</div>
+        <div id="homeCalendar"></div>
+        <p class="text-muted" style="margin:8px 0 0;">Datas e valores previstos pelo último provento pago (dez/2026), se os fundos repetirem. A data exata pode variar alguns dias.</p>
       </div>
 
       <div class="card">
@@ -520,7 +531,7 @@
       <div class="card">
         <div class="section-title">Sobre o Celeiro FIIs</div>
         <p class="text-muted" style="margin:0;">
-          Versão: 1.1.0 (PWA Local-First)<br />
+          Versão: 1.2.0 (PWA Local-First)<br />
           Perfil: Investidor 001<br />
           Armazenamento: IndexedDB (offline, sem servidor, sem mensalidade)<br />
           Filosofia: qualidade antes de preço, margem de segurança, renda sustentável, diversificação real e disciplina.
