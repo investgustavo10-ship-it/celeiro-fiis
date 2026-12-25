@@ -1109,7 +1109,16 @@ async function updatePrices() {
 /* ---------- Service Worker & Status ---------- */
 function registerSW() {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    // Atualização automática: quando uma versão nova assume, recarrega uma vez
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
+    navigator.serviceWorker.register('./sw.js')
+      .then((reg) => reg.update())
+      .catch(() => {});
   }
   const badge = document.getElementById('offlineStatus');
   const updateOnline = () => {
