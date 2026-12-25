@@ -30,7 +30,7 @@
     <!-- 1. INÍCIO -->
     <section id="view-home" class="view active">
       <div class="card hero-card">
-        <div class="hero-label">Patrimônio Total Cadastrado</div>
+        <div class="hero-label">Seu patrimônio em FIIs</div>
         <div class="hero-value" id="homeTotalValue">R$ 0,00</div>
         <div class="hero-sub">
           <span id="homeFundCount">0 fundos</span>
@@ -44,38 +44,15 @@
         <div id="homeIncomePanel"></div>
       </div>
 
-      <div class="kpi-grid">
-        <div class="kpi">
-          <div class="label">Renda mensal estimada</div>
-          <div class="val" id="homeEstIncome">R$ 0,00</div>
-          <div class="hint" id="homeEstIncomeHint">Estimativa cadastrada</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Proventos no mês</div>
-          <div class="val" id="homeDivMonth">R$ 0,00</div>
-          <div class="hint">Efetivamente recebido</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Proventos no ano</div>
-          <div class="val" id="homeDivYear">R$ 0,00</div>
-          <div class="hint" id="homeYearLabel">Ano atual</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Desde o Marco Zero</div>
-          <div class="val" id="homeDivTotal">R$ 0,00</div>
-          <div class="hint">Acumulado registrado</div>
-        </div>
-      </div>
-
       <div class="quick-actions">
-        <button class="btn btn-primary" onclick="nav('portfolio')">＋ Cadastrar fundo</button>
-        <button class="btn btn-gold" onclick="nav('dividends')">💰 Provento</button>
-        <button class="btn btn-outline" onclick="nav('transactions')">⇄ Compra/Venda</button>
-        <button class="btn btn-outline" onclick="nav('analysis')">📊 Analisar</button>
+        <button class="btn btn-primary" onclick="nav('portfolio')">➕ Novo fundo</button>
+        <button class="btn btn-gold" onclick="nav('dividends')">💰 Recebi um provento</button>
+        <button class="btn btn-outline" onclick="nav('transactions')">⇄ Comprei ou vendi</button>
+        <button class="btn btn-outline" onclick="nav('analysis')">🔎 Analisar um fundo</button>
       </div>
 
       <div class="card">
-        <div class="section-title">Atualizar carteira</div>
+        <div class="section-title">Manter tudo em dia</div>
         <div class="form-grid cols-2">
           <button class="btn btn-gold" id="btnEstIncome" onclick="applyEstimatedIncome()">💰 Renda pelo último provento</button>
           <button class="btn btn-primary" id="btnUpdatePrices" onclick="updatePrices()">↻ Atualizar preços</button>
@@ -87,6 +64,12 @@
       <div id="homeAlerts"></div>
 
       <div class="card">
+        <div class="section-title">📅 Próximos pagamentos</div>
+        <div id="homeCalendar"></div>
+        <p class="text-muted" style="margin:8px 0 0;">Datas e valores previstos pelo último provento pago (dez/2026), se os fundos repetirem. A data exata pode variar alguns dias.</p>
+      </div>
+
+      <div class="card">
         <div class="section-title">Distribuição por setor</div>
         <div id="homeSectorDist"></div>
       </div>
@@ -94,12 +77,6 @@
       <div class="card">
         <div class="section-title">Resultado por fundo</div>
         <div id="homeFundResults"></div>
-      </div>
-
-      <div class="card">
-        <div class="section-title">📅 Próximos pagamentos</div>
-        <div id="homeCalendar"></div>
-        <p class="text-muted" style="margin:8px 0 0;">Datas e valores previstos pelo último provento pago (dez/2026), se os fundos repetirem. A data exata pode variar alguns dias.</p>
       </div>
 
       <div class="card">
@@ -532,7 +509,7 @@
       <div class="card">
         <div class="section-title">Sobre o Celeiro FIIs</div>
         <p class="text-muted" style="margin:0;">
-          Versão: 1.6.0 (PWA Local-First)<br />
+          Versão: 1.7.0 (PWA Local-First)<br />
           Perfil: Investidor 001<br />
           Armazenamento: IndexedDB (offline, sem servidor, sem mensalidade)<br />
           Filosofia: qualidade antes de preço, margem de segurança, renda sustentável, diversificação real e disciplina.

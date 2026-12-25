@@ -294,15 +294,10 @@ function renderHome() {
   document.getElementById('homeUnrealized').textContent = t.unrealized !== null
     ? `Resultado: ${fmtBRL(t.unrealized)}`
     : 'Resultado: informe PM e cotação';
-  document.getElementById('homeEstIncome').textContent = fmtBRL(t.estIncome);
   const estHint = document.getElementById('homeEstIncomeHint');
   if (estHint) estHint.textContent = t.estIncome > 0
     ? `Se repetir o provento de ${LAST_DIVIDENDS_LABEL}`
     : 'Toque em "Renda pelo último provento"';
-  document.getElementById('homeDivMonth').textContent = fmtBRL(t.divMonth);
-  document.getElementById('homeDivYear').textContent = fmtBRL(t.divYear);
-  document.getElementById('homeYearLabel').textContent = `Ano de ${t.curYear}`;
-  document.getElementById('homeDivTotal').textContent = fmtBRL(t.divAll);
 
   // Alertas
   const alertsEl = document.getElementById('homeAlerts');
@@ -389,7 +384,7 @@ function renderHome() {
         <div class="income-box"><div class="label">Ainda a receber</div><div class="val">${fmtBRL(pending)}</div></div>
       </div>
       <div class="income-bar"><div class="income-bar-fill" style="width:${pctReceived}%"></div></div>
-      <div class="text-muted">${fmtPct(pctReceived)} do previsto já caiu • Recebido no ano: <strong>${fmtBRL(t.divYear)}</strong></div>
+      <div class="text-muted">${fmtPct(pctReceived)} do previsto já caiu • Recebido no ano: <strong>${fmtBRL(t.divYear)}</strong> • Desde o Marco Zero: <strong>${fmtBRL(t.divTotal)}</strong></div>
       <div class="divider"></div>
       <div class="row-between"><strong>🎯 ${goalName}: ${fmtBRL(goal)}/mês</strong><span>${fmtPct(goalPct)}</span></div>
       <div style="display:flex;gap:8px;margin:8px 0;">
