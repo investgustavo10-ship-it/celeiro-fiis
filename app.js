@@ -1470,6 +1470,24 @@ async function autoUpdateDividends() {
   } catch (e) { /* sem internet: segue com a tabela guardada */ }
 }
 
+/* Contador anônimo de uso: só conta aberturas, sem nome, sem carteira, sem valores.
+   Serve para a dona saber se o Celeiro está crescendo. Transparente na tela Sobre. */
+async function pingAnonymousCounter() {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    const base = 'https://abacus.jasoncameron.dev/hit/celeiro-fiis-gustavo-2026';
+    if (!localStorage.getItem('celeiro_first_open')) {
+      localStorage.setItem('celeiro_first_open', today);
+      fetch(base + '/instalacoes').catch(() => {});
+    }
+    if (localStorage.getItem('celeiro_last_ping') !== today) {
+      localStorage.setItem('celeiro_last_ping', today);
+      fetch(base + '/aberturas-' + today).catch(() => {});
+      fetch(base + '/aberturas-total').catch(() => {});
+    }
+  } catch (e) { /* contador nunca atrapalha o aplicativo */ }
+}
+
 /* ---------- Inicialização ---------- */
 document.addEventListener('DOMContentLoaded', async () => {
   registerSW();
@@ -1480,4 +1498,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   checkPaymentAlerts();
   autoUpdatePrices();
   autoUpdateDividends();
+  pingAnonymousCounter();
 });
