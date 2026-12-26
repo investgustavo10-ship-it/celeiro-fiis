@@ -1352,6 +1352,31 @@ function registerSW() {
   updateOnline();
 }
 
+/* Preços automáticos ao abrir: uma vez por dia, sem a pessoa apertar nada */
+async function autoUpdatePrices() {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    if (localStorage.getItem('celeiro_prices_day') === today) return;
+    if (!state.positions.length) return;
+    const r = await fetch('./precos.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json();
+    const precos = (j && j.precos) || {};
+    let ok = 0;
+    for (const p of state.positions) {
+      const price = Number(precos[p.ticker]);
+      if (price > 0 && price !== p.marketPrice) { p.marketPrice = price; await dbPut('positions', p); ok++; }
+    }
+    localStorage.setItem('celeiro_prices_day', today);
+    if (ok) {
+      await loadState();
+      renderAll();
+      const st = document.getElementById('updateStatus');
+      if (st) st.textContent = `Preços atualizados automaticamente${j.atualizadoEm ? ' • cotações de ' + j.atualizadoEm : ''}.`;
+    }
+  } catch (e) { /* sem internet: segue com os preços guardados */ }
+}
+
 /* ---------- Inicialização ---------- */
 document.addEventListener('DOMContentLoaded', async () => {
   registerSW();
@@ -1360,4 +1385,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   bindEvents();
   renderAll();
   checkPaymentAlerts();
+  autoUpdatePrices();
 });
