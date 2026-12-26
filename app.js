@@ -1126,6 +1126,36 @@ const GOAL_LADDER = [
   { value: 10000, icon: '🌍', name: 'Liberdade geográfica' }
 ];
 
+/* ---------- Instalação fácil (PWA) ---------- */
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  showInstallCard();
+});
+function isInstalledApp() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+function showInstallCard() {
+  const card = document.getElementById('installCard');
+  if (card && !isInstalledApp()) card.style.display = '';
+}
+async function installApp() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    const choice = await deferredInstallPrompt.userChoice;
+    if (choice && choice.outcome === 'accepted') {
+      const card = document.getElementById('installCard');
+      if (card) card.style.display = 'none';
+    }
+    deferredInstallPrompt = null;
+  } else {
+    const help = document.getElementById('installHelp');
+    if (help) help.style.display = '';
+  }
+}
+document.addEventListener('DOMContentLoaded', showInstallCard);
+
 /* Máscara de dinheiro: digita 20000 e aparece 20.000,00 */
 function maskMoney(el) {
   const digits = el.value.replace(/\D/g, '');
