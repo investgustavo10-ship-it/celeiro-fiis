@@ -398,7 +398,7 @@ function renderHome() {
       <div style="display:flex;gap:8px;margin:8px 0;">
         <input id="incomeGoalName" type="text" placeholder="Nome da meta (ex.: Começar a viver)" style="flex:1;" aria-label="Nome da meta" />
         <input id="incomeGoalInput" type="text" inputmode="numeric" placeholder="Ex.: 100,00" oninput="maskMoney(this)" style="width:96px;" aria-label="Nova meta de renda mensal em reais" />
-        <button class="btn btn-sm btn-gold" onclick="saveIncomeGoal()">Salvar</button>
+        <button class="btn btn-sm btn-primary" onclick="saveIncomeGoal()">Salvar</button>
       </div>
       <div class="divider"></div>
       <div class="row-between"><strong>🧺 Reserva de aporte: ${fmtBRL(reserve)}</strong></div>

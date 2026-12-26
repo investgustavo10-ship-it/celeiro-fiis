@@ -53,7 +53,7 @@
 
       <div class="quick-actions">
         <button class="btn btn-primary" onclick="nav('portfolio')">➕ Novo fundo</button>
-        <button class="btn btn-gold" onclick="nav('dividends')">💰 Recebi um provento</button>
+        <button class="btn btn-outline" onclick="nav('dividends')">💰 Recebi um provento</button>
         <button class="btn btn-outline" onclick="nav('transactions')">⇄ Comprei ou vendi</button>
         <button class="btn btn-outline" onclick="nav('analysis')">🔎 Analisar um fundo</button>
       </div>
@@ -61,7 +61,7 @@
       <div class="card">
         <div class="section-title">Manter tudo em dia</div>
         <div class="form-grid cols-2">
-          <button class="btn btn-gold" id="btnEstIncome" onclick="applyEstimatedIncome()">💰 Renda pelo último provento</button>
+          <button class="btn btn-primary" id="btnEstIncome" onclick="applyEstimatedIncome()">💰 Renda pelo último provento</button>
           <button class="btn btn-primary" id="btnUpdatePrices" onclick="updatePrices()">↻ Atualizar preços</button>
           <button class="btn btn-outline" onclick="enablePaymentAlerts()">🔔 Ativar alertas de pagamento</button>
         </div>
@@ -207,7 +207,7 @@
             </div>
           </div>
           <div style="grid-column: 1 / -1;">
-            <button type="submit" class="btn btn-gold btn-block">Registrar provento recebido</button>
+            <button type="submit" class="btn btn-primary btn-block">Registrar provento recebido</button>
           </div>
         </form>
         <p class="text-muted" style="margin:8px 0 0;">
@@ -429,7 +429,7 @@
             </select>
           </div>
           <div style="grid-column: 1 / -1;">
-            <button type="submit" class="btn btn-gold btn-block">Simular efeito na carteira</button>
+            <button type="submit" class="btn btn-primary btn-block">Simular efeito na carteira</button>
           </div>
         </form>
         <div id="simResult" style="margin-top:10px;"></div>
@@ -527,7 +527,7 @@
           O aplicativo inicia vazio para nunca misturar números fictícios com sua carteira real. Se quiser testar todas as telas rapidamente, você pode carregar dados de exemplo claramente identificados.
         </p>
         <div class="form-grid cols-2">
-          <button class="btn btn-gold" onclick="loadDemoData()">Carregar demo</button>
+          <button class="btn btn-outline" onclick="loadDemoData()">Carregar demo</button>
           <button class="btn btn-danger" onclick="clearAllData()">Limpar tudo</button>
         </div>
       </div>
@@ -535,7 +535,7 @@
       <div class="card">
         <div class="section-title">Sobre o Celeiro FIIs</div>
         <p class="text-muted" style="margin:0;">
-          Versão: 2.4.0 (PWA Local-First)<br />
+          Versão: 2.5.0 (PWA Local-First)<br />
           Perfil: Investidor 001<br />
           Armazenamento: IndexedDB (offline, sem servidor, sem mensalidade)<br />
           Filosofia: qualidade antes de preço, margem de segurança, renda sustentável, diversificação real e disciplina.
