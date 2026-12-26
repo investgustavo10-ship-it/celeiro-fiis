@@ -347,6 +347,7 @@ function renderHome() {
         <div class="row-between"><span><span class="sector-dot" style="background:${SECTOR_COLORS[sec] || '#5b6861'}"></span><strong>${sec}</strong></span><strong>${fmtPct(pct)}</strong></div>
         <div class="text-muted" style="margin:2px 0 4px 17px;">${fmtBRL(val)}${diffHtml}</div>
         <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, pct)}%;background:${SECTOR_COLORS[sec] || '#5b6861'}"></div>${target !== undefined ? `<div class="target-marker" style="left:${Math.min(100, target)}%" title="Meta ${fmtPct(target)}"></div>` : ''}</div>
+        <div style="margin:6px 0 2px 17px; display:flex; flex-wrap:wrap; gap:6px;">${state.positions.filter((p) => p.sector === sec).map((p) => `<span class="ticker-pill">${p.ticker}</span>`).join('')}</div>
       </div>`;
     }).join('');
     distEl.innerHTML = `<div class="donut-wrap"><svg viewBox="0 0 140 140" class="donut" role="img" aria-label="Distribuição por setor">${arcs}<text x="70" y="64" text-anchor="middle" class="donut-center-label">Patrimônio</text><text x="70" y="82" text-anchor="middle" class="donut-center-value">${fmtBRL(t.totalMarket)}</text></svg></div>` + legend;
