@@ -7,14 +7,14 @@ const SCHEMA_VERSION = '1.0.0';
 
 /* Último provento mensal pago por cota (dez/2026) — base da renda estimada.
    Valores recorrentes pesquisados em 25/12/2026; não é garantia de repetição. */
-const LAST_DIVIDENDS = {
+let LAST_DIVIDENDS = {
   RBRY11: 1.00, SNEL11: 0.10, VRTA11: 0.85, TRXF11: 0.93, GARE11: 0.083,
   FATN11: 0.80, BRCO11: 0.91, MCCI11: 1.00, KNUQ11: 1.06, XPML11: 0.80,
   HGRU11: 0.95, BTLG11: 0.81, PMLL11: 1.00, VISC11: 0.84
 };
-const LAST_DIVIDENDS_LABEL = 'dez/2026';
+let LAST_DIVIDENDS_LABEL = 'dez/2026';
 /* Dia típico de pagamento de cada fundo (padrão observado em dez/2026) */
-const PAYMENT_DAYS = {
+let PAYMENT_DAYS = {
   RBRY11: 16, SNEL11: 23, VRTA11: 15, TRXF11: 14, GARE11: 7, FATN11: 14,
   BRCO11: 14, MCCI11: 17, KNUQ11: 10, XPML11: 23, HGRU11: 14, BTLG11: 23,
   PMLL11: 14, VISC11: 14
@@ -320,6 +320,37 @@ function renderHome() {
       }
     });
   }
+  // Provento caindo hoje: registrar com um toque
+  const todayD = new Date();
+  state.positions.forEach((p) => {
+    if (PAYMENT_DAYS[p.ticker] === todayD.getDate() && LAST_DIVIDENDS[p.ticker]) {
+      const jaRegistrou = state.dividends.some((d) => d.ticker === p.ticker && (d.date || '').slice(0, 7) === todayD.toISOString().slice(0, 7));
+      if (!jaRegistrou) {
+        alerts.push(`<div class="alert-info">💰 Hoje é dia de provento do <strong>${p.ticker}</strong>: cerca de <strong>${fmtBRL(p.qty * LAST_DIVIDENDS[p.ticker])}</strong>. <button class="btn btn-sm btn-primary" onclick="quickRegisterDividend('${p.ticker}')">Registrar com um toque</button></div>`);
+      }
+    }
+  });
+  // Celebração de meta
+  const goalNow = Number(localStorage.getItem('celeiro_income_goal') || 3000);
+  if (t.estIncome >= goalNow && goalNow > 0) {
+    alerts.push('<div class="alert-info">🎉 <strong>Meta de renda atingida!</strong> Sua renda estimada já cobre a meta que você escolheu. Efeito bola de neve ativado ❄️</div>');
+  }
+  // Lembrete gentil de backup (mensal)
+  const lastBackup = localStorage.getItem('celeiro_last_backup');
+  if (state.positions.length && (!lastBackup || (Date.now() - new Date(lastBackup).getTime()) > 30 * 24 * 3600 * 1000)) {
+    alerts.push('<div class="alert-info">🧺 Faz um tempinho que você não guarda um backup da carteira. <button class="btn btn-sm btn-outline" onclick="exportBackup()">Exportar backup agora</button></div>');
+  }
+  // Onde falta para completar a distribuição escolhida
+  if (t.totalMarket > 0) {
+    let faltaSec = null, faltaDiff = 0;
+    Object.entries(state.targets).forEach(([sec, target]) => {
+      const pct = ((t.bySector[sec] || 0) / t.totalMarket) * 100;
+      if (target - pct > faltaDiff) { faltaDiff = target - pct; faltaSec = sec; }
+    });
+    if (faltaSec && faltaDiff >= 5) {
+      alerts.push(`<div class="alert-info">🧭 Na distribuição que você escolheu, o setor mais abaixo da meta é <strong>${faltaSec}</strong> (faltam ${fmtPct(faltaDiff)}). Só uma informação para o seu próximo aporte — a decisão é sempre sua.</div>`);
+    }
+  }
   alertsEl.innerHTML = alerts.join('');
 
   // Distribuição por setor (donut + comparação com a meta)
@@ -445,6 +476,24 @@ function renderHome() {
         <strong class="text-ok">${fmtBRL(value)}</strong>
       </div></div>`).join('')
       : '<div class="empty-state"><strong>Sem previsão ainda</strong>Toque em "Renda pelo último provento" para ver o calendário.</div>';
+  }
+
+  // Gráfico da renda crescendo (últimos 12 meses registrados)
+  const chartEl = document.getElementById('homeIncomeChart');
+  if (chartEl) {
+    const byMonth = {};
+    state.dividends.forEach((d) => { const k = (d.date || '').slice(0, 7); if (k) byMonth[k] = (byMonth[k] || 0) + (d.totalReceived || 0); });
+    const months = Object.keys(byMonth).sort().slice(-12);
+    if (!months.length) {
+      chartEl.innerHTML = '<div class="empty-state"><strong>Sua colheita aparece aqui</strong>Registre os proventos recebidos e veja a renda crescer mês a mês.</div>';
+    } else {
+      const max = Math.max(...months.map((m) => byMonth[m]));
+      chartEl.innerHTML = months.map((m) => {
+        const [y, mo] = m.split('-');
+        const label = new Date(Number(y), Number(mo) - 1, 1).toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
+        return `<div class="list-item"><div class="row-between"><span class="text-muted">${label}</span><strong class="text-ok">${fmtBRL(byMonth[m])}</strong></div><div class="income-bar"><div class="income-bar-fill" style="width:${max ? (byMonth[m] / max) * 100 : 0}%"></div></div></div>`;
+      }).join('');
+    }
   }
 
   // Últimos proventos
@@ -872,6 +921,7 @@ async function exportBackup() {
   a.download = `celeiro-fiis-backup-${todayISO()}.json`;
   a.click();
   URL.revokeObjectURL(url);
+  localStorage.setItem('celeiro_last_backup', new Date().toISOString());
   toast('Backup JSON exportado!');
 }
 
@@ -1377,6 +1427,49 @@ async function autoUpdatePrices() {
   } catch (e) { /* sem internet: segue com os preços guardados */ }
 }
 
+/* Registrar provento de hoje com um toque */
+async function quickRegisterDividend(ticker) {
+  const p = state.positions.find((x) => x.ticker === ticker);
+  if (!p || !LAST_DIVIDENDS[ticker]) return;
+  const rec = {
+    id: 'div_' + Date.now(), positionId: p.id, ticker,
+    totalReceived: Math.round(p.qty * LAST_DIVIDENDS[ticker] * 100) / 100,
+    qtySnapshot: p.qty, valuePerShare: LAST_DIVIDENDS[ticker],
+    date: todayISO(), createdAt: new Date().toISOString()
+  };
+  await dbPut('dividends', rec);
+  await loadState();
+  renderAll();
+  toast(`Provento do ${ticker} registrado! 💰`);
+}
+
+/* Proventos e datas automáticos: tabela central do Celeiro, uma vez por dia */
+async function autoUpdateDividends() {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    if (localStorage.getItem('celeiro_divs_day') === today) return;
+    const r = await fetch('./proventos.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json();
+    const prov = (j && j.proventos) || {};
+    Object.entries(prov).forEach(([ticker, info]) => {
+      if (info && Number(info.valor) > 0) LAST_DIVIDENDS[ticker] = Number(info.valor);
+      if (info && Number(info.dia) > 0) PAYMENT_DAYS[ticker] = Number(info.dia);
+    });
+    if (j && j.referencia) LAST_DIVIDENDS_LABEL = j.referencia;
+    localStorage.setItem('celeiro_divs_day', today);
+    let changed = 0;
+    for (const p of state.positions) {
+      if (LAST_DIVIDENDS[p.ticker] && p.estDivPerShare !== LAST_DIVIDENDS[p.ticker]) {
+        p.estDivPerShare = LAST_DIVIDENDS[p.ticker];
+        await dbPut('positions', p);
+        changed++;
+      }
+    }
+    if (changed) { await loadState(); renderAll(); }
+  } catch (e) { /* sem internet: segue com a tabela guardada */ }
+}
+
 /* ---------- Inicialização ---------- */
 document.addEventListener('DOMContentLoaded', async () => {
   registerSW();
@@ -1386,4 +1479,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderAll();
   checkPaymentAlerts();
   autoUpdatePrices();
+  autoUpdateDividends();
 });
