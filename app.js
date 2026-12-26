@@ -1282,35 +1282,50 @@ function saveBrapiToken() {
 }
 
 async function updatePrices() {
-  const token = localStorage.getItem('celeiro_brapi_token');
   const st = document.getElementById('updateStatus');
   const btn = document.getElementById('btnUpdatePrices');
-  if (!token) {
-    if (st) st.textContent = 'Para atualizar preços, crie uma conta gratuita em brapi.dev e cole sua chave em Mais → Backup → Atualização de preços.';
-    toast('Falta a chave gratuita da brapi.dev.');
-    return;
-  }
   if (!state.positions.length) { toast('Carteira vazia.'); return; }
-  btn.disabled = true;
-  let ok = 0, fail = 0;
-  for (const p of state.positions) {
-    try {
-      const r = await fetch(`https://brapi.dev/api/v2/stocks/quote?symbols=${encodeURIComponent(p.ticker)}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+  if (btn) btn.disabled = true;
+  let ok = 0;
+  const missing = [];
+  // 1) Tabela central do Celeiro: automática para todo mundo, sem chave
+  try {
+    const r = await fetch('./precos.json?t=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) {
       const j = await r.json();
-      const price = j && j.results && j.results[0] && j.results[0].data && j.results[0].data.regularMarketPrice;
-      if (price > 0) { p.marketPrice = price; await dbPut('positions', p); ok++; }
-      else fail++;
-    } catch (e) { fail++; }
-    if (st) st.textContent = `Atualizando preços... ${ok + fail}/${state.positions.length}`;
+      const precos = (j && j.precos) || {};
+      for (const p of state.positions) {
+        const price = Number(precos[p.ticker]);
+        if (price > 0) { p.marketPrice = price; await dbPut('positions', p); ok++; }
+        else missing.push(p);
+      }
+      if (ok && st) st.textContent = `Preços atualizados: ${ok} fundo(s)${j.atualizadoEm ? ' • cotações de ' + j.atualizadoEm : ''}.`;
+    } else {
+      missing.push(...state.positions);
+    }
+  } catch (e) {
+    missing.push(...state.positions);
   }
-  btn.disabled = false;
+  // 2) Reserva opcional: chave própria da brapi.dev para fundos fora da tabela
+  const token = localStorage.getItem('celeiro_brapi_token');
+  if (missing.length && token) {
+    let extra = 0;
+    for (const p of missing) {
+      try {
+        const r = await fetch(`https://brapi.dev/api/v2/stocks/quote?symbols=${encodeURIComponent(p.ticker)}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const j = await r.json();
+        const price = j && j.results && j.results[0] && j.results[0].data && j.results[0].data.regularMarketPrice;
+        if (price > 0) { p.marketPrice = price; await dbPut('positions', p); ok++; extra++; }
+      } catch (e) { /* segue */ }
+    }
+    if (extra && st) st.textContent = `Preços atualizados: ${ok} fundo(s).`;
+  }
+  if (btn) btn.disabled = false;
   await loadState();
   renderAll();
-  if (st) st.textContent = ok
-    ? `Preços atualizados: ${ok} fundo(s)${fail ? `, ${fail} sem cotação` : ''}. Cotação do último pregão (brapi.dev).`
-    : 'Não consegui buscar as cotações. Confira a chave e a internet.';
+  if (!ok && st) st.textContent = 'Não consegui buscar as cotações agora. Confira a internet e tente de novo.';
   toast(ok ? `Preços atualizados (${ok})` : 'Falha ao atualizar preços.');
 }
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'celeiro-fiis-v20';
+const CACHE_NAME = 'celeiro-fiis-v21';
 
 const ASSETS = [
   './',
