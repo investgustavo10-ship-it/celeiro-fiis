@@ -435,7 +435,7 @@ html, body {
   background: var(--surface);
   border-top: 1px solid var(--border);
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
 }
 
