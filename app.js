@@ -384,6 +384,15 @@ function renderHome() {
     const goalName = localStorage.getItem('celeiro_income_goal_name') || 'Minha meta';
     const reserve = Number(localStorage.getItem('celeiro_reserve') || 0);
     const goalPct = goal > 0 ? Math.min(100, (expected / goal) * 100) : 0;
+    const heroGoal = document.getElementById('homeGoalBar');
+    if (heroGoal) {
+      heroGoal.innerHTML = `
+        <div style="border-top:1px solid rgba(255,255,255,.25); margin-top:12px; padding-top:12px;">
+          <div class="row-between" style="color:#fff;"><span>🎯 ${goalName}</span><strong>${fmtPct(goalPct)} da meta</strong></div>
+          <div class="income-bar" style="background:rgba(255,255,255,.22); margin:8px 0 4px;"><div class="income-bar-fill" style="width:${goalPct}%; background:var(--gold-500);"></div></div>
+          <div style="color:rgba(255,255,255,.85); font-size:.9em;">${expected >= goal ? 'Meta atingida! ❄️' : `Faltam ${fmtBRL(goal - expected)}/mês para chegar lá`}</div>
+        </div>`;
+    }
     panel.innerHTML = `
       <div class="income-grid">
         <div class="income-box"><div class="label">Previsto este mês</div><div class="val">${fmtBRL(expected)}</div></div>
