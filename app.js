@@ -46,7 +46,7 @@ const fmtBRL4 = (v) =>
 const fmtPct = (v) =>
   `${Number(v || 0).toFixed(1).replace('.', ',')}%`;
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
+const todayISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
 
 const fmtSignedBRL = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmtBRL(Math.abs(v));
 const fmtSignedPct = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmtPct(Math.abs(v));
@@ -71,29 +71,30 @@ function toast(msg) {
 const FinanceEngine = {
   calcBuyPM(oldQty, oldPM, buyQty, buyPrice, fees = 0) {
     const oq = Number(oldQty || 0);
-    const op = Number(oldPM || 0);
+    const op = (oldPM === null || oldPM === undefined || oldPM === '') ? null : Number(oldPM);
     const bq = Number(buyQty || 0);
     const bp = Number(buyPrice || 0);
     const f = Number(fees || 0);
     const totalQty = oq + bq;
-    if (totalQty <= 0) return { qty: 0, pm: 0, cost: 0 };
-    const totalCost = oq * op + (bq * bp + f);
+    if (totalQty <= 0) return { qty: 0, pm: null, cost: null };
+    if (oq > 0 && op === null) return { qty: totalQty, pm: null, cost: null };
+    const totalCost = oq * (op || 0) + (bq * bp + f);
     return { qty: totalQty, pm: totalCost / totalQty, cost: totalCost };
   },
 
   calcSell(oldQty, oldPM, sellQty, sellPrice, fees = 0) {
     const oq = Number(oldQty || 0);
-    const op = Number(oldPM || 0);
+    const op = (oldPM === null || oldPM === undefined || oldPM === '') ? null : Number(oldPM);
     const sq = Number(sellQty || 0);
     const sp = Number(sellPrice || 0);
     const f = Number(fees || 0);
     if (sq > oq) throw new Error('Quantidade vendida maior que a posição existente.');
     const remainingQty = oq - sq;
-    const realized = op > 0 ? (sp * sq - f) - (op * sq) : null;
+    const realized = (op !== null && op > 0) ? (sp * sq - f) - (op * sq) : null;
     return {
       qty: remainingQty,
-      pm: remainingQty > 0 ? op : 0,
-      cost: remainingQty * op,
+      pm: remainingQty > 0 ? op : null,
+      cost: (remainingQty > 0 && op !== null) ? remainingQty * op : null,
       realized
     };
   },
@@ -109,7 +110,7 @@ const FinanceEngine = {
     const pm = pos.avgPrice !== null && pos.avgPrice !== '' ? Number(pos.avgPrice) : null;
     const mp = pos.marketPrice !== null && pos.marketPrice !== '' ? Number(pos.marketPrice) : null;
     const cost = pm !== null ? qty * pm : null;
-    const marketValue = mp !== null ? qty * mp : (cost !== null ? cost : 0);
+    const marketValue = mp !== null ? qty * mp : null;
     const unrealized = (mp !== null && pm !== null) ? (marketValue - cost) : null;
     const unrealizedPct = (unrealized !== null && cost > 0) ? (unrealized / cost) * 100 : null;
     const estMonthlyIncome = pos.estDivPerShare ? qty * Number(pos.estDivPerShare) : 0;
@@ -253,22 +254,24 @@ function renderAll() {
 function getPortfolioTotals() {
   let totalMarket = 0;
   let totalCost = 0;
-  let hasAllCost = true;
+  let varMarket = 0, varCost = 0, varCount = 0;
   let estIncome = 0;
   const bySector = {};
 
   state.positions.forEach((p) => {
     const m = FinanceEngine.calcPositionMetrics(p);
-    totalMarket += m.marketValue;
+    if (m.marketValue !== null) {
+      totalMarket += m.marketValue;
+      bySector[p.sector] = (bySector[p.sector] || 0) + m.marketValue;
+    }
     if (m.cost !== null) totalCost += m.cost;
-    else hasAllCost = false;
+    if (m.cost !== null && m.marketValue !== null) { varCost += m.cost; varMarket += m.marketValue; varCount++; }
     estIncome += m.estMonthlyIncome;
-    bySector[p.sector] = (bySector[p.sector] || 0) + m.marketValue;
   });
 
   const now = new Date();
-  const curMonth = now.toISOString().slice(0, 7);
-  const curYear = String(now.getFullYear());
+  const curMonth = todayISO().slice(0, 7);
+  const curYear = todayISO().slice(0, 4);
 
   let divMonth = 0, divYear = 0, divAll = 0;
   state.dividends.forEach((d) => {
@@ -281,7 +284,9 @@ function getPortfolioTotals() {
   return {
     totalMarket,
     totalCost,
-    unrealized: hasAllCost && state.positions.length ? totalMarket - totalCost : null,
+    varCost,
+    unrealized: varCount ? varMarket - varCost : null,
+    varExcluded: state.positions.length - varCount,
     estIncome,
     bySector,
     divMonth,
@@ -439,7 +444,7 @@ function renderHome() {
         <div class="income-box"><div class="label">Ainda a receber</div><div class="val">${fmtBRL(pending)}</div></div>
       </div>
       <div class="income-bar"><div class="income-bar-fill" style="width:${pctReceived}%"></div></div>
-      <div class="text-muted">${fmtPct(pctReceived)} do previsto já caiu • Recebido no ano: <strong>${fmtBRL(t.divYear)}</strong> • Desde o Marco Zero: <strong>${fmtBRL(t.divTotal)}</strong></div>
+      <div class="text-muted">${fmtPct(pctReceived)} do previsto já caiu • Recebido no ano: <strong>${fmtBRL(t.divYear)}</strong> • Desde o Marco Zero: <strong>${fmtBRL(t.divAll)}</strong></div>
       <div class="divider"></div>
       <div class="row-between"><strong>🎯 ${goalName}: ${fmtBRL(goal)}/mês</strong><span>${fmtPct(goalPct)}</span></div>
       <div style="display:flex;gap:8px;margin:8px 0;">
@@ -532,9 +537,9 @@ function renderPortfolio() {
     listEl.innerHTML = '<div class="card empty-state"><strong>Nenhuma posição cadastrada</strong>Toque em "+ Adicionar" para cadastrar seu Marco Zero.</div>';
     return;
   }
-  const totalMarket = state.positions.reduce((s, p) => s + FinanceEngine.calcPositionMetrics(p).marketValue, 0);
+  const totalMarket = state.positions.reduce((s, p) => s + (FinanceEngine.calcPositionMetrics(p).marketValue || 0), 0);
   const tAll = getPortfolioTotals();
-  const varPct = tAll.unrealized !== null && tAll.totalCost > 0 ? (tAll.unrealized / tAll.totalCost) * 100 : null;
+  const varPct = tAll.unrealized !== null && tAll.varCost > 0 ? (tAll.unrealized / tAll.varCost) * 100 : null;
   const quotesAt = localStorage.getItem('celeiro_quotes_at') || '';
   const quotesStale = localStorage.getItem('celeiro_quotes_stale') === '1';
   const totalsCard = `<div class="card">
@@ -544,13 +549,13 @@ function renderPortfolio() {
         <div><div class="text-muted">Valor de mercado</div><strong>${fmtBRL(tAll.totalMarket)}</strong></div>
         <div><div class="text-muted">Variação</div>${tAll.unrealized !== null ? `<strong class="${tAll.unrealized >= 0 ? 'text-ok' : 'text-danger'}">${fmtSignedBRL(tAll.unrealized)} (${fmtSignedPct(varPct)})</strong>` : '<span class="text-muted">informe o preço médio</span>'}</div>
       </div>
-      <div class="text-muted" style="margin-top:8px;">${quotesAt ? 'Última cotação: ' + quotesAt + '.' : 'Cotações ainda não atualizadas neste aparelho.'}${quotesStale ? ' <strong>⚠️ Cotação desatualizada — mostrando a última salva.</strong>' : ''}</div>
+      <div class="text-muted" style="margin-top:8px;">${quotesAt ? 'Última cotação: ' + quotesAt + '.' : 'Cotações ainda não atualizadas neste aparelho.'}${quotesStale ? ' <strong>⚠️ Cotação desatualizada — mostrando a última salva.</strong>' : ''}${tAll.varExcluded ? ` Variação calculada só com fundos que têm preço médio e cotação; ${tAll.varExcluded} fundo(s) ficaram de fora.` : ''}</div>
     </div>`;
   listEl.innerHTML = totalsCard + state.positions
     .sort((a, b) => a.ticker.localeCompare(b.ticker))
     .map((p) => {
       const m = FinanceEngine.calcPositionMetrics(p);
-      const share = totalMarket > 0 ? (m.marketValue / totalMarket) * 100 : 0;
+      const share = (totalMarket > 0 && m.marketValue !== null) ? (m.marketValue / totalMarket) * 100 : 0;
       const resHtml = m.unrealized !== null
         ? `<span class="${m.unrealized >= 0 ? 'text-ok' : 'text-danger'}">${fmtSignedBRL(m.unrealized)} (${fmtSignedPct(m.unrealizedPct)})</span>`
         : '<span class="text-muted">PM ou cotação não informado</span>';
@@ -561,7 +566,7 @@ function renderPortfolio() {
             <span class="badge badge-neutral">${p.sector}</span>
             ${p.isDemo ? '<span class="badge badge-gold">DEMO</span>' : ''}
           </div>
-          <strong>${fmtBRL(m.marketValue)}</strong>
+          <strong>${m.marketValue !== null ? fmtBRL(m.marketValue) : 'cotação não disponível'}</strong>
         </div>
         <div class="text-muted" style="margin-top:6px;">
           ${p.name ? p.name + ' • ' : ''}${m.qty} cotas • Marco Zero: ${fmtDateBR(p.marcoZeroDate)} • Peso: ${fmtPct(share)}
@@ -763,9 +768,36 @@ function renderTransactions() {
       </div>
       <div class="text-muted" style="margin-top:4px;">
         ${tx.qty} cotas × ${fmtBRL(tx.price)} • Taxas: ${fmtBRL(tx.fees)}
-        ${tx.realized !== null && tx.realized !== undefined ? ` • Resultado realizado: <strong class="${tx.realized >= 0 ? 'text-ok' : 'text-danger'}">${fmtBRL(tx.realized)}</strong>` : ''}
+        ${tx.realized !== null && tx.realized !== undefined ? ` • Resultado realizado: <strong class="${tx.realized >= 0 ? 'text-ok' : 'text-danger'}">${fmtSignedBRL(tx.realized)}</strong>` : ''}
       </div>
+      <div style="margin-top:6px;"><button class="btn btn-sm btn-outline" onclick="undoTransaction('${tx.id}')">↩ Desfazer este registro</button></div>
     </div>`).join('');
+}
+
+async function undoTransaction(txId) {
+  const tx = state.transactions.find((t) => t.id === txId);
+  if (!tx) return;
+  const pos = state.positions.find((p) => p.id === tx.positionId);
+  if (!confirm(`Desfazer ${tx.type} de ${tx.qty} cotas de ${tx.ticker}? A posição volta ao que era antes.`)) return;
+  if (pos) {
+    if (tx.prevQty !== undefined) {
+      pos.qty = tx.prevQty;
+      pos.avgPrice = tx.prevAvgPrice;
+    } else if (tx.type === 'compra') {
+      const newQty = pos.qty - tx.qty;
+      if (newQty < 0) { toast('Não dá para desfazer: a posição atual é menor que a compra.'); return; }
+      pos.avgPrice = (newQty > 0 && pos.avgPrice !== null && pos.avgPrice !== undefined)
+        ? ((pos.qty * pos.avgPrice) - (tx.qty * tx.price + (tx.fees || 0))) / newQty : null;
+      pos.qty = newQty;
+    } else {
+      pos.qty = pos.qty + tx.qty;
+    }
+    await dbPut('positions', pos);
+  }
+  await dbDelete('transactions', txId);
+  await loadState();
+  renderAll();
+  toast('Registro desfeito. Posição recalculada. ↩');
 }
 
 /* ---------- Preço teto (Bazin adaptado para FIIs) ---------- */
@@ -1043,6 +1075,13 @@ function bindEvents() {
       estDivPerShare: document.getElementById('posEstDiv').value === '' ? null : Number(document.getElementById('posEstDiv').value),
       marcoZeroDate: document.getElementById('posDate').value || todayISO()
     };
+    const dup = state.positions.find((p) => p.ticker === item.ticker && p.id !== item.id);
+    if (dup) {
+      if (confirm(`Você já tem ${item.ticker} na carteira. Quer editar o fundo existente em vez de duplicar?`)) {
+        editPosition(dup.id);
+      }
+      return;
+    }
     await dbPut('positions', item);
     await loadState();
     resetPortfolioForm();
@@ -1100,10 +1139,12 @@ function bindEvents() {
     try {
       let result;
       if (type === 'compra') {
-        result = FinanceEngine.calcBuyPM(pos.qty, pos.avgPrice || 0, qty, price, fees);
+        result = FinanceEngine.calcBuyPM(pos.qty, pos.avgPrice, qty, price, fees);
       } else {
-        result = FinanceEngine.calcSell(pos.qty, pos.avgPrice || 0, qty, price, fees);
+        result = FinanceEngine.calcSell(pos.qty, pos.avgPrice, qty, price, fees);
       }
+      const prevQty = pos.qty;
+      const prevAvgPrice = (pos.avgPrice === undefined ? null : pos.avgPrice);
       pos.qty = result.qty;
       pos.avgPrice = result.pm;
       await dbPut('positions', pos);
@@ -1113,13 +1154,14 @@ function bindEvents() {
         ticker: pos.ticker,
         type, qty, price, fees, date,
         realized: type === 'venda' ? result.realized : null,
+        prevQty, prevAvgPrice,
         createdAt: new Date().toISOString()
       });
       await loadState();
       e.target.reset();
       document.getElementById('txDate').value = todayISO();
       renderAll();
-      toast(`${type === 'compra' ? 'Compra' : 'Venda'} de ${pos.ticker} registrada!`);
+      toast(result.pm === null ? `${type === 'compra' ? 'Compra' : 'Venda'} registrada. O preço médio continua não informado — informe quando souber, editando o fundo.` : `${type === 'compra' ? 'Compra' : 'Venda'} de ${pos.ticker} registrada!`);
     } catch (err) {
       alert(err.message);
     }
@@ -1444,7 +1486,7 @@ function registerSW() {
 /* Preços automáticos ao abrir: uma vez por dia, sem a pessoa apertar nada */
 async function autoUpdatePrices() {
   try {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayISO();
     if (localStorage.getItem('celeiro_prices_day') === today) return;
     if (!state.positions.length) return;
     const r = await fetch('./precos.json?t=' + Date.now(), { cache: 'no-store' });
@@ -1486,7 +1528,7 @@ async function quickRegisterDividend(ticker) {
 /* Proventos e datas automáticos: tabela central do Celeiro, uma vez por dia */
 async function autoUpdateDividends() {
   try {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayISO();
     if (localStorage.getItem('celeiro_divs_day') === today) return;
     const r = await fetch('./proventos.json?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) return;
@@ -1514,7 +1556,7 @@ async function autoUpdateDividends() {
    Serve para a dona saber se o Celeiro está crescendo. Transparente na tela Sobre. */
 async function pingAnonymousCounter() {
   try {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayISO();
     const base = 'https://abacus.jasoncameron.dev/hit/celeiro-fiis-gustavo-2026';
     if (!localStorage.getItem('celeiro_first_open')) {
       localStorage.setItem('celeiro_first_open', today);
