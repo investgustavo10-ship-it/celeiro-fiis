@@ -1405,16 +1405,6 @@ async function applyEstimatedIncome() {
   toast(applied ? `Renda estimada: ${fmtBRL(t.estIncome)}/mês` : 'Nenhum fundo atualizado.');
 }
 
-function saveBrapiToken() {
-  const el = document.getElementById('brapiToken');
-  const token = (el.value || '').trim();
-  if (!token) { toast('Cole a chave primeiro.'); return; }
-  localStorage.setItem('celeiro_brapi_token', token);
-  el.value = '';
-  el.placeholder = 'Chave salva neste aparelho ✓';
-  toast('Chave salva neste aparelho.');
-}
-
 async function updatePrices() {
   const st = document.getElementById('updateStatus');
   const btn = document.getElementById('btnUpdatePrices');
@@ -1441,22 +1431,6 @@ async function updatePrices() {
     }
   } catch (e) {
     missing.push(...state.positions);
-  }
-  // 2) Reserva opcional: chave própria da brapi.dev para fundos fora da tabela
-  const token = localStorage.getItem('celeiro_brapi_token');
-  if (missing.length && token) {
-    let extra = 0;
-    for (const p of missing) {
-      try {
-        const r = await fetch(`https://brapi.dev/api/v2/stocks/quote?symbols=${encodeURIComponent(p.ticker)}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        const j = await r.json();
-        const price = j && j.results && j.results[0] && j.results[0].data && j.results[0].data.regularMarketPrice;
-        if (price > 0) { p.marketPrice = price; await dbPut('positions', p); ok++; extra++; }
-      } catch (e) { /* segue */ }
-    }
-    if (extra && st) st.textContent = `Preços atualizados: ${ok} fundo(s).`;
   }
   if (btn) btn.disabled = false;
   await loadState();
