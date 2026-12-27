@@ -1,7 +1,7 @@
 name: Atualizar rendimentos dos FIIs
 on:
   schedule:
-    - cron: '30 20 2 * *'
+    - cron: '30 20 12,25 * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -42,36 +42,33 @@ jobs:
                           continue
                       raise
               return None
-          def extrair(j):
-              # formatos possiveis: results[0].data.dividends[] ou results[0].dividends[]
-              try:
-                  r0 = j['results'][0]
-                  lista = ((r0.get('dividendsData') or {}).get('cashDividends') or (r0.get('data') or {}).get('dividends') or r0.get('dividends') or [])
-              except Exception:
-                  return None
-              itens = []
-              for d in lista:
-                  valor = d.get('rate') or d.get('value') or d.get('amount') or d.get('dividend')
-                  data = d.get('paymentDate') or d.get('date') or d.get('payDate') or ''
-                  if valor and float(valor) > 0 and data:
-                      itens.append((str(data)[:10], float(valor)))
+          def extrair(j, ticker):
+              itens = [d for d in (j or {}).get('dividends', [])
+                       if d.get('symbol') == ticker
+                       and str(d.get('label', '')).upper().startswith('REND')
+                       and d.get('paymentDate')
+                       and (d.get('rawRate') or d.get('rate'))]
               if not itens:
                   return None
-              itens.sort()
-              data, valor = itens[-1]
-              return valor, int(data[8:10]), data
+              d = max(itens, key=lambda x: x['paymentDate'])
+              data = d['paymentDate'][:10]
+              dia = int(data[8:10]) if d.get('verified') else None
+              valor = float(d.get('rawRate') or d.get('rate'))
+              return valor, dia, data
           ok = 0
           for ticker in tickers:
               try:
                   j = fetch(f'https://brapi.dev/api/v2/fii/dividends?symbols={ticker}')
-                  got = extrair(j) if j else None
+                  if ticker == 'XPML11':
+                      print('XPML11 eventos:', json.dumps((j or {}).get('dividends', []))[:1500])
+                  got = extrair(j, ticker) if j else None
                   if got:
                       valor, dia, data = got
                       atual['proventos'][ticker] = {'valor': valor, 'dia': dia, 'pagamento': data}
                       ok += 1
                       print(ticker, valor, data)
                   else:
-                      print(ticker, 'sem rendimento; chaves:', list(((j or {}).get('results') or [{}])[0].keys())[:20], 'erro:', (j or {}).get('message'))
+                      print(ticker, 'sem rendimento; chaves da raiz:', list((j or {}).keys()), 'eventos:', len((j or {}).get('dividends', [])), 'erro:', (j or {}).get('message'))
               except SystemExit:
                   raise
               except Exception as e:
@@ -80,11 +77,16 @@ jobs:
               brt = timezone(timedelta(hours=-3))
               meses = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez']
               agora = datetime.now(brt)
-              atual['referencia'] = f"{meses[agora.month-1]}/{agora.year}"
+              datas = [v.get('pagamento','') for v in atual['proventos'].values() if v.get('pagamento')]
+              ref = max(datas) if datas else agora.strftime('%Y-%m-%d')
+              atual['referencia'] = f"{meses[int(ref[5:7])-1]}/{ref[:4]}"
               atual['atualizadoEm'] = agora.strftime('%d/%m/%Y às %H:%M')
               with open('proventos.json', 'w') as f:
                   json.dump(atual, f, ensure_ascii=False, indent=2)
           print('atualizados:', ok)
+          if ok == 0:
+              print('ERRO: nenhum fundo atualizado.')
+              sys.exit(1)
           PY
       - name: Publicar se mudou
         run: |
