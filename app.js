@@ -338,7 +338,7 @@ function renderHome() {
     if (PAYMENT_DAYS[p.ticker] === todayD.getDate() && LAST_DIVIDENDS[p.ticker]) {
       const jaRegistrou = state.dividends.some((d) => d.ticker === p.ticker && (d.date || '').slice(0, 7) === todayD.toISOString().slice(0, 7));
       if (!jaRegistrou) {
-        alerts.push(`<div class="alert-info">💰 Hoje é dia de provento do <strong>${esc(p.ticker)}</strong>: cerca de <strong>${fmtBRL(p.qty * LAST_DIVIDENDS[p.ticker])}</strong>. <button class="btn btn-sm btn-primary" onclick="quickRegisterDividend('${p.ticker.replace(/[^A-Z0-9]/gi,'')}')">Registrar com um toque</button></div>`);
+        alerts.push(`<div class="alert-info">💰 Hoje é dia de provento do <strong>${esc(p.ticker)}</strong>: cerca de <strong>${fmtBRL(p.qty * LAST_DIVIDENDS[p.ticker])}</strong>. <button class="btn btn-sm btn-primary" data-action="quick-dividend" data-ticker="${esc(p.ticker)}">Registrar com um toque</button></div>`);
       }
     }
   });
@@ -468,7 +468,7 @@ function renderHome() {
         <button class="btn btn-sm btn-outline" onclick="saveStocks()">Salvar</button>
       </div>
       <div class="goal-ladder">${GOAL_LADDER.map((g) => `
-        <button class="goal-step ${expected >= g.value ? 'done' : ''} ${goal === g.value ? 'current' : ''}" onclick="setGoal(${g.value}, '${g.name}')">
+        <button class="goal-step ${expected >= g.value ? 'done' : ''} ${goal === g.value ? 'current' : ''}" data-action="set-goal" data-value="${g.value}" data-name="${esc(g.name)}">
           <span>${expected >= g.value ? '✅' : g.icon} ${g.name}</span><strong>${fmtBRL(g.value)}/mês</strong>
         </button>`).join('')}
       </div>
@@ -581,8 +581,8 @@ function renderPortfolio() {
           <div><div class="text-muted">Renda est./mês</div><strong>${fmtBRL(m.estMonthlyIncome)}</strong></div>
         </div>
         <div style="display:flex; gap:8px;">
-          <button class="btn btn-sm btn-outline" onclick="editPosition('${p.id}')">Editar</button>
-          <button class="btn btn-sm btn-danger" onclick="deletePosition('${p.id}')">Excluir</button>
+          <button class="btn btn-sm btn-outline" data-action="edit-position" data-id="${esc(p.id)}">Editar</button>
+          <button class="btn btn-sm btn-danger" data-action="delete-position" data-id="${esc(p.id)}">Excluir</button>
         </div>
       </div>`;
     }).join('');
@@ -724,7 +724,7 @@ function renderDividends() {
         </div>
         <div class="row-between text-muted" style="margin-top:4px;">
           <span>${d.qtySnapshot} cotas salvas • ${fmtBRL4(d.valuePerShare)}/cota</span>
-          <button class="btn btn-sm btn-danger" onclick="deleteDividend('${d.id}')">Remover</button>
+          <button class="btn btn-sm btn-danger" data-action="delete-dividend" data-id="${esc(d.id)}">Remover</button>
         </div>
       </div>`).join('');
   }
@@ -771,7 +771,7 @@ function renderTransactions() {
         ${tx.qty} cotas × ${fmtBRL(tx.price)} • Taxas: ${fmtBRL(tx.fees)}
         ${tx.realized !== null && tx.realized !== undefined ? ` • Resultado realizado: <strong class="${tx.realized >= 0 ? 'text-ok' : 'text-danger'}">${fmtSignedBRL(tx.realized)}</strong>` : ''}
       </div>
-      <div style="margin-top:6px;"><button class="btn btn-sm btn-outline" onclick="undoTransaction('${tx.id}')">↩ Desfazer este registro</button></div>
+      <div style="margin-top:6px;"><button class="btn btn-sm btn-outline" data-action="undo-tx" data-id="${esc(tx.id)}">↩ Desfazer este registro</button></div>
     </div>`).join('');
 }
 
@@ -896,7 +896,7 @@ function renderAnalyses() {
           Classificação: <strong>${a.label}</strong> • P/VP: ${a.pvp || '—'} • DY: ${a.dy ? a.dy + '%' : '—'} • Fonte: ${a.source || 'Manual'}
         </div>
         ${a.notes ? `<p style="margin:8px 0 6px; font-size:13.5px;">${esc(a.notes)}</p>` : ''}
-        <button class="btn btn-sm btn-danger" onclick="deleteAnalysis('${a.id}')">Excluir</button>
+        <button class="btn btn-sm btn-danger" data-action="delete-analysis" data-id="${esc(a.id)}">Excluir</button>
       </div>`;
     }).join('');
 }
@@ -948,7 +948,7 @@ function renderMacro() {
       </div>
       <div class="text-muted" style="margin-top:4px;">Fonte: ${m.source} • Ref.: ${fmtDateBR(m.date)}</div>
       ${m.note ? `<p style="margin:6px 0 6px; font-size:13.5px;">${m.note}</p>` : ''}
-      <button class="btn btn-sm btn-danger" onclick="deleteMacro('${m.id}')">Remover</button>
+      <button class="btn btn-sm btn-danger" data-action="delete-macro" data-id="${esc(m.id)}">Remover</button>
     </div>`).join('');
 }
 
@@ -961,6 +961,7 @@ async function deleteMacro(id) {
 
 /* ---------- Backup e Restauração JSON ---------- */
 async function exportBackup() {
+  if (typeof demoMode !== 'undefined' && demoMode) { toast('Saia da demonstração para exportar o backup real.'); return; }
   const payload = {
     app: 'Celeiro FIIs',
     schemaVersion: SCHEMA_VERSION,
@@ -1058,27 +1059,28 @@ async function importBackup() {
   }
 }
 
+let demoMode = false;
 async function loadDemoData() {
   if (!confirm('Carregar dados de DEMONSTRAÇÃO claramente identificados para testar o app?')) return;
   const d = todayISO();
-  const p1 = { id: 'demo_xpml', ticker: 'XPML11', name: 'XP Malls (DEMO)', sector: 'Shoppings', qty: 200, avgPrice: 100, marketPrice: 95, estDivPerShare: 0.92, marcoZeroDate: d, isDemo: true };
-  const p2 = { id: 'demo_hglg', ticker: 'HGLG11', name: 'CSHG Logística (DEMO)', sector: 'Logística', qty: 100, avgPrice: 158, marketPrice: 162, estDivPerShare: 1.10, marcoZeroDate: d, isDemo: true };
-  const p3 = { id: 'demo_kncr', ticker: 'KNCR11', name: 'Kinea Rendimentos (DEMO)', sector: 'Papel/CRI', qty: 150, avgPrice: 102, marketPrice: 103.5, estDivPerShare: 1.05, marcoZeroDate: d, isDemo: true };
-  for (const p of [p1, p2, p3]) await dbPut('positions', p);
-  await dbPut('dividends', { id: 'demo_div1', positionId: p1.id, ticker: 'XPML11', totalReceived: 184, qtySnapshot: 200, valuePerShare: 0.92, date: d, createdAt: new Date().toISOString() });
-  await dbPut('dividends', { id: 'demo_div2', positionId: p3.id, ticker: 'KNCR11', totalReceived: 157.5, qtySnapshot: 150, valuePerShare: 1.05, date: d, createdAt: new Date().toISOString() });
-  await dbPut('analyses', { id: 'demo_an1', ticker: 'HGLG11', sector: 'Logística', pvp: 1.01, dy: 8.2, totalScore: 84, label: 'Muito bom', safety: 'Aprovado', source: 'Demo', notes: 'Ativos A+, excelente liquidez e gestão.' });
-  localStorage.setItem('celeiro_demo', '1');
-  await loadState();
+  demoMode = true;
+  state.positions = [
+    { id: 'demo_xpml', ticker: 'XPML11', name: 'XP Malls (DEMO)', sector: 'Shoppings', qty: 200, avgPrice: 100, marketPrice: 95, estDivPerShare: 0.92, marcoZeroDate: d, isDemo: true },
+    { id: 'demo_hglg', ticker: 'HGLG11', name: 'CSHG Logística (DEMO)', sector: 'Logística', qty: 100, avgPrice: 158, marketPrice: 162, estDivPerShare: 1.10, marcoZeroDate: d, isDemo: true },
+    { id: 'demo_kncr', ticker: 'KNCR11', name: 'Kinea Rendimentos (DEMO)', sector: 'Papel/CRI', qty: 150, avgPrice: 102, marketPrice: 103.5, estDivPerShare: 1.05, marcoZeroDate: d, isDemo: true }
+  ];
+  state.dividends = [
+    { id: 'demo_div1', positionId: 'demo_xpml', ticker: 'XPML11', totalReceived: 184, qtySnapshot: 200, valuePerShare: 0.92, date: d, createdAt: new Date().toISOString() },
+    { id: 'demo_div2', positionId: 'demo_kncr', ticker: 'KNCR11', totalReceived: 157.5, qtySnapshot: 150, valuePerShare: 1.05, date: d, createdAt: new Date().toISOString() }
+  ];
+  state.transactions = [];
+  state.analyses = [{ id: 'demo_an1', ticker: 'HGLG11', sector: 'Logística', pvp: 1.01, dy: 8.2, totalScore: 84, label: 'Muito bom', safety: 'Aprovado', source: 'Demo', notes: 'Exemplo de demonstração.' }];
   renderAll();
-  toast('Dados de demonstração carregados.');
+  toast('Demonstração ativa (banco separado). Nada aqui entra na sua carteira nem no backup.');
 }
 
 async function exitDemo() {
-  for (const s of ['positions', 'dividends', 'analyses']) {
-    const items = s === 'positions' ? state.positions : s === 'dividends' ? state.dividends : state.analyses;
-    for (const it of items) if (String(it.id).startsWith('demo_')) await dbDelete(s, it.id);
-  }
+  demoMode = false;
   localStorage.removeItem('celeiro_demo');
   await loadState();
   renderAll();
@@ -1098,6 +1100,23 @@ async function clearAllData() {
 }
 
 /* ---------- Bind de Formulários ---------- */
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const id = el.getAttribute('data-id');
+  const actions = {
+    'quick-dividend': () => quickRegisterDividend(el.getAttribute('data-ticker')),
+    'edit-position': () => editPosition(id),
+    'delete-position': () => deletePosition(id),
+    'delete-dividend': () => deleteDividend(id),
+    'undo-tx': () => undoTransaction(id),
+    'delete-analysis': () => deleteAnalysis(id),
+    'delete-macro': () => deleteMacro(id),
+    'set-goal': () => setGoal(Number(el.getAttribute('data-value')), el.getAttribute('data-name'))
+  };
+  if (actions[el.getAttribute('data-action')]) actions[el.getAttribute('data-action')]();
+});
+
 function bindEvents() {
   document.getElementById('posDate').value = todayISO();
   document.getElementById('divDate').value = todayISO();
