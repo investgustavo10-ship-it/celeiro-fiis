@@ -447,14 +447,14 @@ function renderHome() {
       </div>
       <div class="divider"></div>
       <div class="row-between"><strong>🧺 Reserva de aporte: ${fmtBRL(reserve)}</strong></div>
-      <div class="text-muted">Dinheiro guardado em CDB ou outra corretora, esperando a hora de virar fundo imobiliário.${reserve > 0 && goal > expected ? ` Se aportar tudo, sua renda sobe cerca de ${fmtBRL(reserve * 0.01)}/mês.` : ''}</div>
+      <div class="text-muted">Dinheiro líquido guardado na conta ou em CDB de liquidez diária, esperando a hora de virar fundo imobiliário.${reserve > 0 && goal > expected ? ` Se aportar tudo, sua renda sobe cerca de ${fmtBRL(reserve * 0.01)}/mês.` : ''}</div>
       <div style="display:flex;gap:8px;margin:8px 0;">
         <input id="reserveInput" type="text" inputmode="numeric" placeholder="Ex.: 20.000,00" oninput="maskMoney(this)" style="flex:1;" aria-label="Valor da reserva de aporte em reais" />
         <button class="btn btn-sm btn-outline" onclick="saveReserve()">Salvar reserva</button>
       </div>
       <div class="divider"></div>
       <div class="row-between"><strong>📈 Outros investimentos: ${fmtBRL(Number(localStorage.getItem('celeiro_stocks') || 0))}</strong></div>
-      <div class="text-muted">Tem ações, CDB fora da reserva, previdência ou outro investimento? Coloque só o valor total aqui, sem cadastrar um por um. Ele soma no seu patrimônio total lá em cima.</div>
+      <div class="text-muted">Ações, Bitcoin, previdência, o que você tiver fora dos fundos imobiliários: coloque só o valor total aqui, sem cadastrar um por um. Ele soma no seu patrimônio total lá em cima. O foco do Celeiro continua sendo fundos imobiliários.</div>
       <div style="display:flex;gap:8px;margin:8px 0;">
         <input id="stocksInput" type="text" inputmode="numeric" placeholder="Ex.: 15.000,00" oninput="maskMoney(this)" style="flex:1;" aria-label="Valor total de outros investimentos em reais" />
         <button class="btn btn-sm btn-outline" onclick="saveStocks()">Salvar</button>
