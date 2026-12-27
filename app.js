@@ -314,7 +314,7 @@ function renderHome() {
     : 'Resultado: informe PM e cotação';
   const estHint = document.getElementById('homeEstIncomeHint');
   if (estHint) estHint.textContent = t.estIncome > 0
-    ? `Se repetir o provento de ${LAST_DIVIDENDS_LABEL}`
+    ? `Se repetir o provento de referência (${LAST_DIVIDENDS_LABEL})${proventosVencidos() ? ' — referência vencida, confira o valor atual' : ''}`
     : 'Toque em "Renda pelo último provento"';
 
   // Alertas
@@ -574,7 +574,7 @@ function renderPortfolio() {
         <div class="divider"></div>
         <div class="kpi-grid" style="margin-bottom:8px;">
           <div><div class="text-muted">PM</div><strong>${m.pm !== null ? fmtBRL(m.pm) : '—'}</strong></div>
-          <div><div class="text-muted">Cotação atual</div><strong>${m.mp !== null ? fmtBRL(m.mp) : '—'}</strong></div>
+          <div><div class="text-muted">Cotação atual</div><strong>${m.mp !== null ? fmtBRL(m.mp) : 'não disponível'}</strong>${p.quoteDate ? `<div class="text-muted">${p.quoteDate}${quoteIsStale(p) ? ' • <strong>desatualizada</strong>' : ''}</div>` : ''}</div>
           <div><div class="text-muted">Valor investido</div><strong>${m.cost !== null ? fmtBRL(m.cost) : '—'}</strong></div>
           <div><div class="text-muted">Variação</div>${resHtml}</div>
           <div><div class="text-muted">Renda est./mês</div><strong>${fmtBRL(m.estMonthlyIncome)}</strong></div>
@@ -1082,9 +1082,14 @@ function bindEvents() {
       }
       return;
     }
+    try {
+      const fr = await fetch('./fundos.json', { cache: 'no-store' });
+      if (fr.ok) { const fj = await fr.json(); if (fj.fundos && fj.fundos[item.ticker]) item.sector = fj.fundos[item.ticker]; }
+    } catch (e) { /* segue com o setor escolhido */ }
     await dbPut('positions', item);
     await loadState();
     resetPortfolioForm();
+    autoUpdatePrices();
     renderAll();
     toast(`${item.ticker} salvo na carteira!`);
   });
@@ -1424,8 +1429,9 @@ async function updatePrices() {
       const j = await r.json();
       const precos = (j && j.precos) || {};
       for (const p of state.positions) {
-        const price = Number(precos[p.ticker]);
-        if (price > 0) { p.marketPrice = price; await dbPut('positions', p); ok++; }
+        const info = precos[p.ticker];
+        const price = Number(info && typeof info === 'object' ? info.preco : info);
+        if (price > 0) { p.marketPrice = price; p.quoteDate = (info && info.em) || j.atualizadoEm || ''; await dbPut('positions', p); ok++; }
         else missing.push(p);
       }
       if (ok) { localStorage.setItem('celeiro_quotes_at', j.atualizadoEm || new Date().toLocaleString('pt-BR')); localStorage.removeItem('celeiro_quotes_stale'); }
@@ -1486,8 +1492,6 @@ function registerSW() {
 /* Preços automáticos ao abrir: uma vez por dia, sem a pessoa apertar nada */
 async function autoUpdatePrices() {
   try {
-    const today = todayISO();
-    if (localStorage.getItem('celeiro_prices_day') === today) return;
     if (!state.positions.length) return;
     const r = await fetch('./precos.json?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) return;
@@ -1495,10 +1499,12 @@ async function autoUpdatePrices() {
     const precos = (j && j.precos) || {};
     let ok = 0;
     for (const p of state.positions) {
-      const price = Number(precos[p.ticker]);
-      if (price > 0 && price !== p.marketPrice) { p.marketPrice = price; await dbPut('positions', p); ok++; }
+      const info = precos[p.ticker];
+      const price = Number(info && typeof info === 'object' ? info.preco : info);
+      const em = (info && info.em) || j.atualizadoEm || '';
+      if (price > 0 && (price !== p.marketPrice || em !== p.quoteDate)) { p.marketPrice = price; p.quoteDate = em; await dbPut('positions', p); ok++; }
     }
-    localStorage.setItem('celeiro_prices_day', today);
+    
     if (j.atualizadoEm) { localStorage.setItem('celeiro_quotes_at', j.atualizadoEm); localStorage.removeItem('celeiro_quotes_stale'); }
     if (ok) {
       await loadState();
@@ -1509,15 +1515,63 @@ async function autoUpdatePrices() {
   } catch (e) { /* sem internet: segue com os preços guardados */ }
 }
 
-/* Registrar provento de hoje com um toque */
+const B3_HOLIDAYS = ['2026-01-01','2026-02-16','2026-02-17','2026-04-03','2026-04-21','2026-05-01','2026-06-04','2026-09-07','2026-10-12','2026-11-02','2026-11-20','2026-12-25','2027-01-01','2027-02-08','2027-02-09','2027-03-26','2027-04-21','2027-05-01','2027-05-27','2027-09-07','2027-10-12','2027-11-02','2027-11-15','2027-11-20','2027-12-25'];
+function lastTradingDayISO() {
+  const d = new Date(todayISO() + 'T12:00:00');
+  // pregão de hoje só conta depois das 18h de Brasília
+  const hourBR = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hour12: false }).format(new Date()));
+  if (hourBR < 18) d.setDate(d.getDate() - 1);
+  while ([0, 6].includes(d.getDay()) || B3_HOLIDAYS.includes(d.toISOString().slice(0, 10))) d.setDate(d.getDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+function quoteIsStale(p) {
+  if (!p.quoteDate) return false;
+  const m = String(p.quoteDate).match(/(\d{2})\/(\d{2})\/(\d{4})/);
+  if (!m) return false;
+  const q = `${m[3]}-${m[2]}-${m[1]}`;
+  return q < lastTradingDayISO();
+}
+function proventosVencidos() {
+  const meses = { jan:0, fev:1, mar:2, abr:3, mai:4, jun:5, jul:6, ago:7, set:8, out:9, nov:10, dez:11 };
+  const m = String(LAST_DIVIDENDS_LABEL).match(/^([a-z]{3})\/(\d{4})$/);
+  if (!m) return false;
+  const ref = Number(m[2]) * 12 + meses[m[1]];
+  const now = todayISO();
+  const cur = Number(now.slice(0, 4)) * 12 + Number(now.slice(5, 7)) - 1;
+  return cur - ref > 1;
+}
+function loadSavedDividends() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('celeiro_proventos') || 'null');
+    if (!saved) return;
+    Object.entries(saved.proventos || {}).forEach(([ticker, info]) => {
+      if (info && Number(info.valor) > 0) LAST_DIVIDENDS[ticker] = Number(info.valor);
+      if (info && Number(info.dia) > 0) PAYMENT_DAYS[ticker] = Number(info.dia);
+    });
+    if (saved.referencia) LAST_DIVIDENDS_LABEL = saved.referencia;
+  } catch (e) { /* segue com a tabela do código */ }
+}
+
+/* Registrar provento com confirmação */
 async function quickRegisterDividend(ticker) {
   const p = state.positions.find((x) => x.ticker === ticker);
   if (!p || !LAST_DIVIDENDS[ticker]) return;
+  const sugerido = (Math.round(p.qty * LAST_DIVIDENDS[ticker] * 100) / 100).toFixed(2).replace('.', ',');
+  const valorTxt = prompt(`Confirmar provento do ${ticker}\nValor recebido (R$):`, sugerido);
+  if (valorTxt === null) { toast('Nada foi registrado.'); return; }
+  const valor = parseMoneyBR(valorTxt);
+  if (!(valor > 0)) { toast('Valor inválido. Nada foi registrado.'); return; }
+  const dataTxt = prompt('Data em que o dinheiro caiu (AAAA-MM-DD):', todayISO());
+  if (dataTxt === null) { toast('Nada foi registrado.'); return; }
+  if (!confirm(`Você tinha as ${p.qty} cotas do ${ticker} na data-com (antes do pagamento)?\nOK = sim, tinha. Cancelar = não tinha / não sei.`)) {
+    toast('Sem confirmar as cotas na data-com, nada foi registrado.');
+    return;
+  }
   const rec = {
     id: 'div_' + Date.now(), positionId: p.id, ticker,
-    totalReceived: Math.round(p.qty * LAST_DIVIDENDS[ticker] * 100) / 100,
-    qtySnapshot: p.qty, valuePerShare: LAST_DIVIDENDS[ticker],
-    date: todayISO(), createdAt: new Date().toISOString()
+    totalReceived: Math.round(valor * 100) / 100,
+    qtySnapshot: p.qty, valuePerShare: Math.round((valor / p.qty) * 10000) / 10000,
+    date: dataTxt || todayISO(), createdAt: new Date().toISOString()
   };
   await dbPut('dividends', rec);
   await loadState();
@@ -1525,11 +1579,9 @@ async function quickRegisterDividend(ticker) {
   toast(`Provento do ${ticker} registrado! 💰`);
 }
 
-/* Proventos e datas automáticos: tabela central do Celeiro, uma vez por dia */
+/* Proventos: tabela central de referência (não automática), salva no aparelho */
 async function autoUpdateDividends() {
   try {
-    const today = todayISO();
-    if (localStorage.getItem('celeiro_divs_day') === today) return;
     const r = await fetch('./proventos.json?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) return;
     const j = await r.json();
@@ -1539,7 +1591,7 @@ async function autoUpdateDividends() {
       if (info && Number(info.dia) > 0) PAYMENT_DAYS[ticker] = Number(info.dia);
     });
     if (j && j.referencia) LAST_DIVIDENDS_LABEL = j.referencia;
-    localStorage.setItem('celeiro_divs_day', today);
+    try { localStorage.setItem('celeiro_proventos', JSON.stringify(j)); } catch (e) {}
     let changed = 0;
     for (const p of state.positions) {
       if (LAST_DIVIDENDS[p.ticker] && p.estDivPerShare !== LAST_DIVIDENDS[p.ticker]) {
@@ -1578,7 +1630,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   bindEvents();
   renderAll();
   checkPaymentAlerts();
+  loadSavedDividends();
+  renderAll();
   autoUpdatePrices();
   autoUpdateDividends();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { autoUpdatePrices(); }
+  });
   pingAnonymousCounter();
 });
