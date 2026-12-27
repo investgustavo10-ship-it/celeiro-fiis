@@ -71,7 +71,7 @@ jobs:
                       ok += 1
                       print(ticker, valor, data)
                   else:
-                      print(ticker, 'sem rendimento utilizavel na resposta')
+                      print(ticker, 'sem rendimento utilizavel; amostra:', json.dumps(j)[:600])
               except SystemExit:
                   raise
               except Exception as e:
