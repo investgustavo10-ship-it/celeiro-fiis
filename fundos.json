@@ -19,7 +19,6 @@
     "KNCR11": "Papel/CRI",
     "KNIP11": "Papel/CRI",
     "CPTS11": "Papel/CRI",
-    "RBRR11": "Papel/CRI",
     "IRDM11": "Papel/CRI",
     "HGLG11": "Logística",
     "XPLG11": "Logística",
@@ -30,6 +29,7 @@
     "HGRE11": "Escritórios",
     "PVBI11": "Escritórios",
     "JSRE11": "Escritórios",
-    "RBRP11": "Escritórios"
+    "RBRP11": "Escritórios",
+    "PCIP11": "Papel/CRI"
   }
 }

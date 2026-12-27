@@ -3,59 +3,129 @@
   "proventos": {
     "RBRY11": {
       "valor": 1.0,
-      "dia": 16
+      "dia": 16,
+      "dataCom": null,
+      "pagamento": null,
+      "fonte": null,
+      "conferidoEm": null,
+      "status": "não confirmado"
     },
     "SNEL11": {
       "valor": 0.1,
-      "dia": 23
+      "dia": 23,
+      "dataCom": null,
+      "pagamento": null,
+      "fonte": null,
+      "conferidoEm": null,
+      "status": "não confirmado"
     },
     "VRTA11": {
       "valor": 0.85,
-      "dia": 15
+      "dia": 15,
+      "dataCom": null,
+      "pagamento": null,
+      "fonte": null,
+      "conferidoEm": null,
+      "status": "não confirmado"
     },
     "TRXF11": {
       "valor": 0.93,
-      "dia": 14
+      "dia": 14,
+      "dataCom": null,
+      "pagamento": null,
+      "fonte": null,
+      "conferidoEm": null,
+      "status": "não confirmado"
     },
     "GARE11": {
       "valor": 0.083,
-      "dia": 7
+      "dia": 7,
+      "dataCom": null,
+      "pagamento": null,
+      "fonte": null,
+      "conferidoEm": null,
+      "status": "não confirmado"
     },
     "FATN11": {
       "valor": 0.8,
-      "dia": 14
+      "dia": 14,
+      "dataCom": null,
+      "pagamento": null,
+      "fonte": null,
+      "conferidoEm": null,
+      "status": "não confirmado"
     },
     "BRCO11": {
       "valor": 0.91,
-      "dia": 14
+      "dia": 14,
+      "dataCom": null,
+      "pagamento": null,
+      "fonte": null,
+      "conferidoEm": null,
+      "status": "não confirmado"
     },
     "MCCI11": {
       "valor": 1.0,
-      "dia": 17
+      "dia": 17,
+      "dataCom": null,
+      "pagamento": null,
+      "fonte": null,
+      "conferidoEm": null,
+      "status": "não confirmado"
     },
     "KNUQ11": {
       "valor": 1.06,
-      "dia": 10
+      "dia": 10,
+      "dataCom": null,
+      "pagamento": null,
+      "fonte": null,
+      "conferidoEm": null,
+      "status": "não confirmado"
     },
     "XPML11": {
       "valor": 0.8,
-      "dia": 23
+      "dia": 23,
+      "dataCom": null,
+      "pagamento": null,
+      "fonte": null,
+      "conferidoEm": null,
+      "status": "não confirmado"
     },
     "HGRU11": {
       "valor": 0.95,
-      "dia": 14
+      "dia": 14,
+      "dataCom": null,
+      "pagamento": null,
+      "fonte": null,
+      "conferidoEm": null,
+      "status": "não confirmado"
     },
     "BTLG11": {
       "valor": 0.81,
-      "dia": 23
+      "dia": 23,
+      "dataCom": null,
+      "pagamento": null,
+      "fonte": null,
+      "conferidoEm": null,
+      "status": "não confirmado"
     },
     "PMLL11": {
       "valor": 1.0,
-      "dia": 14
+      "dia": 14,
+      "dataCom": null,
+      "pagamento": null,
+      "fonte": null,
+      "conferidoEm": null,
+      "status": "não confirmado"
     },
     "VISC11": {
       "valor": 0.84,
-      "dia": 14
+      "dia": 14,
+      "dataCom": null,
+      "pagamento": null,
+      "fonte": null,
+      "conferidoEm": null,
+      "status": "não confirmado"
     }
   }
 }
