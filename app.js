@@ -292,11 +292,15 @@ function getPortfolioTotals() {
 function renderHome() {
   const t = getPortfolioTotals();
   const reserveHero = Number(localStorage.getItem('celeiro_reserve') || 0);
-  document.getElementById('homeTotalValue').textContent = fmtBRL(t.totalMarket + reserveHero);
+  const stocksHero = Number(localStorage.getItem('celeiro_stocks') || 0);
+  document.getElementById('homeTotalValue').textContent = fmtBRL(t.totalMarket + reserveHero + stocksHero);
   const splitEl = document.getElementById('homePatrimonySplit');
-  if (splitEl) splitEl.innerHTML = reserveHero > 0
-    ? `<span>🌾 Em FIIs: <strong>${fmtBRL(t.totalMarket)}</strong></span><span>•</span><span>🧺 Reserva de aporte: <strong>${fmtBRL(reserveHero)}</strong></span>`
-    : `<span>🌾 Tudo em FIIs</span>`;
+  if (splitEl) {
+    const parts = [`<span>🌾 Em FIIs: <strong>${fmtBRL(t.totalMarket)}</strong></span>`];
+    if (reserveHero > 0) parts.push(`<span>🧺 Reserva de aporte: <strong>${fmtBRL(reserveHero)}</strong></span>`);
+    if (stocksHero > 0) parts.push(`<span>📈 Em ações: <strong>${fmtBRL(stocksHero)}</strong></span>`);
+    splitEl.innerHTML = parts.length > 1 ? parts.join('<span>•</span>') : '<span>🌾 Tudo em FIIs</span>';
+  }
   document.getElementById('homeFundCount').textContent = `${state.positions.length} ${state.positions.length === 1 ? 'fundo' : 'fundos'}`;
   document.getElementById('homeUnrealized').textContent = t.unrealized !== null
     ? `Resultado: ${fmtBRL(t.unrealized)}`
@@ -447,6 +451,13 @@ function renderHome() {
       <div style="display:flex;gap:8px;margin:8px 0;">
         <input id="reserveInput" type="text" inputmode="numeric" placeholder="Ex.: 20.000,00" oninput="maskMoney(this)" style="flex:1;" aria-label="Valor da reserva de aporte em reais" />
         <button class="btn btn-sm btn-outline" onclick="saveReserve()">Salvar reserva</button>
+      </div>
+      <div class="divider"></div>
+      <div class="row-between"><strong>📈 Total em ações: ${fmtBRL(Number(localStorage.getItem('celeiro_stocks') || 0))}</strong></div>
+      <div class="text-muted">Tem ações em outra corretora? Coloque só o valor total aqui, sem precisar cadastrar uma por uma. Ele soma no seu patrimônio total lá em cima.</div>
+      <div style="display:flex;gap:8px;margin:8px 0;">
+        <input id="stocksInput" type="text" inputmode="numeric" placeholder="Ex.: 15.000,00" oninput="maskMoney(this)" style="flex:1;" aria-label="Valor total em ações em reais" />
+        <button class="btn btn-sm btn-outline" onclick="saveStocks()">Salvar ações</button>
       </div>
       <div class="goal-ladder">${GOAL_LADDER.map((g) => `
         <button class="goal-step ${expected >= g.value ? 'done' : ''} ${goal === g.value ? 'current' : ''}" onclick="setGoal(${g.value}, '${g.name}')">
@@ -1236,6 +1247,15 @@ function saveReserve() {
   localStorage.setItem('celeiro_reserve', String(v));
   renderAll();
   toast(v > 0 ? `Reserva de aporte salva: ${fmtBRL(v)} 🧺` : 'Reserva zerada.');
+}
+
+function saveStocks() {
+  const el = document.getElementById('stocksInput');
+  const v = parseMoneyBR(el && el.value);
+  if (isNaN(v) || v < 0) { toast('Digite o valor total em ações, ex.: 15000'); return; }
+  localStorage.setItem('celeiro_stocks', String(v));
+  renderAll();
+  toast(v > 0 ? `Total em ações salvo: ${fmtBRL(v)} 📈` : 'Ações zeradas.');
 }
 
 function setGoal(value, name) {
