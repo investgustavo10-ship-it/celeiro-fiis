@@ -146,6 +146,8 @@
           <div class="field">
             <label for="posMarketPrice">Valor atual por cota (R$, opcional)</label>
             <input id="posMarketPrice" type="number" step="0.01" min="0" placeholder="Ex: 95.00" />
+            <label for="posQuoteDate">Data desse preço (se informou na mão)</label>
+            <input id="posQuoteDate" type="date" />
           </div>
           <div class="field">
             <label for="posEstDiv">Renda mensal estimada/cota (R$, opcional)</label>
@@ -624,7 +626,7 @@
       <div class="card">
         <div class="section-title">Sobre o Celeiro FIIs</div>
         <p class="text-muted" style="margin:0;">
-          Versão: 3.10.0 (PWA Local-First)<br />
+          Versão: 3.11.0 (PWA Local-First)<br />
           Perfil: Investidor 001<br />
           Armazenamento: IndexedDB (offline, seus dados ficam só no seu celular)<br />
           Contador anônimo: o Celeiro conta apenas quantas vezes o aplicativo é aberto por dia, sem nome, sem carteira e sem valores, para sabermos se ele está crescendo.<br />
