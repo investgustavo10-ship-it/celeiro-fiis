@@ -2,7 +2,7 @@ name: Atualizar cotações dos FIIs
 on:
   schedule:
     
-    - cron: '30 20 * * 1-5'
+    - cron: '0 22 * * 1-5'
   workflow_dispatch:
 permissions:
   contents: write

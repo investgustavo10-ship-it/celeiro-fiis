@@ -1,7 +1,5 @@
 name: Atualizar rendimentos dos FIIs
 on:
-  schedule:
-    - cron: '30 20 12,25 * *'
   workflow_dispatch:
 permissions:
   contents: write
