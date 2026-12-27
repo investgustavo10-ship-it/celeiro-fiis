@@ -1,5 +1,5 @@
 {
-  "fonte": "Lista montada a partir de fundos listados na B3; setores conforme classificação usual de mercado. Cotações: brapi.dev (plano gratuito).",
+  "fonte": "14 fundos da dona + 16 definidos por ela em 27/12/2026; setores pela classificação usual de mercado.",
   "fundos": {
     "RBRY11": "Papel/CRI",
     "SNEL11": "FI-Infra",
@@ -15,21 +15,21 @@
     "BTLG11": "Logística",
     "PMLL11": "Shoppings",
     "VISC11": "Shoppings",
-    "MXRF11": "Papel/CRI",
     "KNCR11": "Papel/CRI",
-    "KNIP11": "Papel/CRI",
-    "CPTS11": "Papel/CRI",
-    "IRDM11": "Papel/CRI",
     "HGLG11": "Logística",
+    "KNIP11": "Papel/CRI",
+    "MXRF11": "Papel/CRI",
+    "KNRI11": "Escritórios",
     "XPLG11": "Logística",
-    "VILG11": "Logística",
+    "KNHY11": "Papel/CRI",
     "GGRC11": "Logística",
+    "HGBS11": "Shoppings",
+    "CPTS11": "Papel/CRI",
+    "KNSC11": "Papel/CRI",
+    "IRIM11": "Papel/CRI",
     "HSML11": "Shoppings",
-    "MALL11": "Shoppings",
-    "HGRE11": "Escritórios",
+    "KNHF11": "Multiestratégia",
     "PVBI11": "Escritórios",
-    "JSRE11": "Escritórios",
-    "RBRP11": "Escritórios",
-    "PCIP11": "Papel/CRI"
+    "BTHF11": "Multiestratégia"
   }
 }

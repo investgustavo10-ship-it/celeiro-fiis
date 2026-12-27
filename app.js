@@ -574,7 +574,7 @@ function renderPortfolio() {
         <div class="divider"></div>
         <div class="kpi-grid" style="margin-bottom:8px;">
           <div><div class="text-muted">PM</div><strong>${m.pm !== null ? fmtBRL(m.pm) : '—'}</strong></div>
-          <div><div class="text-muted">Cotação atual</div><strong>${m.mp !== null ? fmtBRL(m.mp) : 'não disponível'}</strong>${p.quoteDate ? `<div class="text-muted">${p.quoteDate}${quoteIsStale(p) ? ' • <strong>desatualizada</strong>' : ''}</div>` : ''}</div>
+          <div><div class="text-muted">Cotação atual</div><strong>${m.mp !== null ? fmtBRL(m.mp) : 'Fundo fora da lista automática: informe o preço'}</strong>${p.quoteDate ? `<div class="text-muted">${p.quoteDate}${quoteIsStale(p) ? ' • <strong>desatualizada</strong>' : ''}</div>` : ''}</div>
           <div><div class="text-muted">Valor investido</div><strong>${m.cost !== null ? fmtBRL(m.cost) : '—'}</strong></div>
           <div><div class="text-muted">Variação</div>${resHtml}</div>
           <div><div class="text-muted">Renda est./mês</div><strong>${fmtBRL(m.estMonthlyIncome)}</strong></div>
