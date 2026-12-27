@@ -1,0 +1,95 @@
+name: Atualizar rendimentos dos FIIs
+on:
+  schedule:
+    - cron: '30 20 2 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  proventos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buscar rendimentos na brapi e atualizar proventos.json
+        env:
+          BRAPI_TOKEN: ${{ secrets.BRAPI_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, time, urllib.request, urllib.error
+          from datetime import datetime, timezone, timedelta
+          with open('fundos.json') as f:
+              tickers = list(json.load(f)['fundos'].keys())
+          try:
+              with open('proventos.json') as f:
+                  atual = json.load(f)
+          except Exception:
+              atual = {'referencia': '', 'proventos': {}}
+          token = os.environ['BRAPI_TOKEN']
+          def fetch(url):
+              for tentativa in range(3):
+                  req = urllib.request.Request(url, headers={'Authorization': f'Bearer {token}'})
+                  try:
+                      with urllib.request.urlopen(req, timeout=30) as r:
+                          return json.load(r)
+                  except urllib.error.HTTPError as e:
+                      if e.code == 403:
+                          print('ERRO 403 da brapi: plano gratuito nao libera rendimentos. Parando sem alterar nada.')
+                          sys.exit(1)
+                      if e.code == 429:
+                          espera = int(e.headers.get('Retry-After') or 60)
+                          print(f'429: aguardando Retry-After={espera}s')
+                          time.sleep(min(espera, 300))
+                          continue
+                      raise
+              return None
+          def extrair(j):
+              # formatos possiveis: results[0].data.dividends[] ou results[0].dividends[]
+              try:
+                  r0 = j['results'][0]
+                  lista = (r0.get('data') or {}).get('dividends') or r0.get('dividends') or []
+              except Exception:
+                  return None
+              itens = []
+              for d in lista:
+                  valor = d.get('rate') or d.get('value') or d.get('amount') or d.get('dividend')
+                  data = d.get('paymentDate') or d.get('date') or d.get('payDate') or ''
+                  if valor and float(valor) > 0 and data:
+                      itens.append((str(data)[:10], float(valor)))
+              if not itens:
+                  return None
+              itens.sort()
+              data, valor = itens[-1]
+              return valor, int(data[8:10]), data
+          ok = 0
+          for ticker in tickers:
+              try:
+                  j = fetch(f'https://brapi.dev/api/v2/fii/dividends?symbols={ticker}')
+                  got = extrair(j) if j else None
+                  if got:
+                      valor, dia, data = got
+                      atual['proventos'][ticker] = {'valor': valor, 'dia': dia, 'pagamento': data}
+                      ok += 1
+                      print(ticker, valor, data)
+                  else:
+                      print(ticker, 'sem rendimento utilizavel na resposta')
+              except SystemExit:
+                  raise
+              except Exception as e:
+                  print(ticker, 'falhou:', e)
+          if ok:
+              brt = timezone(timedelta(hours=-3))
+              meses = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez']
+              agora = datetime.now(brt)
+              atual['referencia'] = f"{meses[agora.month-1]}/{agora.year}"
+              atual['atualizadoEm'] = agora.strftime('%d/%m/%Y às %H:%M')
+              with open('proventos.json', 'w') as f:
+                  json.dump(atual, f, ensure_ascii=False, indent=2)
+          print('atualizados:', ok)
+          PY
+      - name: Publicar se mudou
+        run: |
+          git config user.name "Celeiro FIIs"
+          git config user.email "actions@github.com"
+          git add proventos.json
+          git diff --cached --quiet || git commit -m "Rendimentos atualizados pelo robô"
+          git push

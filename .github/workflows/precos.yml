@@ -16,7 +16,7 @@ jobs:
           BRAPI_TOKEN: ${{ secrets.BRAPI_TOKEN }}
         run: |
           python3 - <<'PY'
-          import json, os, urllib.request
+          import json, os, time, urllib.request, urllib.error
           from datetime import datetime, timezone, timedelta
           with open('precos.json') as f:
               data = json.load(f)
@@ -32,9 +32,23 @@ jobs:
               req = urllib.request.Request(
                   f'https://brapi.dev/api/v2/stocks/quote?symbols={ticker}',
                   headers={'Authorization': f'Bearer {token}'})
+              j = None
+              for tentativa in range(3):
+                  try:
+                      with urllib.request.urlopen(req, timeout=30) as r:
+                          j = json.load(r)
+                      break
+                  except urllib.error.HTTPError as e:
+                      if e.code == 429:
+                          espera = int(e.headers.get('Retry-After') or 60)
+                          print(ticker, f'429: aguardando Retry-After={espera}s')
+                          time.sleep(min(espera, 300))
+                          continue
+                      raise
+              if j is None:
+                  print(ticker, 'sem resposta apos 429')
+                  continue
               try:
-                  with urllib.request.urlopen(req, timeout=30) as r:
-                      j = json.load(r)
                   price = j['results'][0]['data']['regularMarketPrice']
                   if price and price > 0:
                       brt = timezone(timedelta(hours=-3))
