@@ -1,7 +1,7 @@
 name: Atualizar cotações dos FIIs
 on:
   schedule:
-    - cron: '0 13 * * 1-5'
+    
     - cron: '30 20 * * 1-5'
   workflow_dispatch:
 permissions:
@@ -21,6 +21,11 @@ jobs:
           with open('precos.json') as f:
               data = json.load(f)
           precos = data.get('precos', {})
+          # formato novo: {preco, em} por fundo; falha parcial nao renova a data de quem falhou
+          for t in list(precos.keys()):
+              v = precos[t]
+              if not isinstance(v, dict):
+                  precos[t] = {'preco': v, 'em': data.get('atualizadoEm', '')}
           token = os.environ['BRAPI_TOKEN']
           ok = 0
           for ticker in list(precos.keys()):
@@ -32,7 +37,8 @@ jobs:
                       j = json.load(r)
                   price = j['results'][0]['data']['regularMarketPrice']
                   if price and price > 0:
-                      precos[ticker] = price
+                      brt = timezone(timedelta(hours=-3))
+                      precos[ticker] = {'preco': price, 'em': datetime.now(brt).strftime('%d/%m/%Y às %H:%M')}
                       ok += 1
               except Exception as e:
                   print(ticker, 'falhou:', e)
