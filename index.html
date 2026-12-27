@@ -52,14 +52,14 @@
         <div id="homeIncomePanel"></div>
       </div>
 
-      <div class="quick-actions">
+      <div class="quick-actions" style="display:none;">
         <button class="btn btn-primary" onclick="nav('portfolio')">➕ Novo fundo</button>
         <button class="btn btn-outline" onclick="nav('dividends')">💰 Recebi um provento</button>
         <button class="btn btn-outline" onclick="nav('transactions')">⇄ Comprei ou vendi</button>
         <button class="btn btn-outline" onclick="nav('analysis')">🔎 Analisar um fundo</button>
       </div>
 
-      <div class="card">
+      <div class="card" style="display:none;">
         <div class="section-title">Manter tudo em dia</div>
         <div class="form-grid cols-2">
           <button class="btn btn-primary" id="btnEstIncome" onclick="applyEstimatedIncome()">💰 Renda pelo último provento</button>
@@ -77,22 +77,22 @@
         <p class="text-muted" style="margin:8px 0 0;">Datas e valores previstos pelo último provento pago (dez/2026), se os fundos repetirem. A data exata pode variar alguns dias.</p>
       </div>
 
-      <div class="card">
+      <div class="card" style="display:none;">
         <div class="section-title">Distribuição por setor</div>
         <div id="homeSectorDist"></div>
       </div>
 
-      <div class="card">
+      <div class="card" style="display:none;">
         <div class="section-title">Resultado por fundo</div>
         <div id="homeFundResults"></div>
       </div>
 
-      <div class="card">
+      <div class="card" style="display:none;">
         <div class="section-title">🌾 Sua renda crescendo</div>
         <div id="homeIncomeChart"></div>
       </div>
 
-      <div class="card">
+      <div class="card" style="display:none;">
         <div class="section-title">Últimos proventos recebidos</div>
         <div id="homeRecentDivs"></div>
       </div>
@@ -114,16 +114,27 @@
         <form id="portfolioForm" class="form-grid cols-2">
           <input type="hidden" id="posId" />
           <div class="field">
-            <label for="posTicker">Ticker *</label>
+            <label for="posTicker">Fundo (ticker) *</label>
             <input id="posTicker" placeholder="Ex: XPML11" required style="text-transform:uppercase;" />
           </div>
+          <div class="field">
+            <label for="posQty">Quantidade de cotas *</label>
+            <input id="posQty" type="number" step="1" min="0" placeholder="Ex: 200" required />
+          </div>
+          <div class="field">
+            <label for="posAvgPrice">Preço médio atual (R$, opcional)</label>
+            <input id="posAvgPrice" type="number" step="0.01" min="0" placeholder="Ex: 100.00" />
+          </div>
+          <details style="grid-column:1/-1;"><summary>Mais opções (nome, setor, preço, renda, data)</summary>
+          <p class="text-muted">Setor e preço entram sozinhos para fundos da lista automática. Fora da lista: informe setor e preço aqui — este fundo não atualiza sozinho.</p>
           <div class="field">
             <label for="posName">Nome do fundo (opcional)</label>
             <input id="posName" placeholder="Ex: XP Malls" />
           </div>
           <div class="field">
             <label for="posSector">Setor *</label>
-            <select id="posSector" required>
+            <select id="posSector">
+              <option value="Hotéis">Hotéis</option>
               <option value="Logística">Logística</option>
               <option value="Shoppings">Shoppings</option>
               <option value="Escritórios">Escritórios</option>
@@ -134,14 +145,6 @@
               <option value="FOF">Fundos de fundos</option>
               <option value="Multiestratégia">Multiestratégia</option>
             </select>
-          </div>
-          <div class="field">
-            <label for="posQty">Quantidade atual de cotas *</label>
-            <input id="posQty" type="number" step="1" min="0" placeholder="Ex: 200" required />
-          </div>
-          <div class="field">
-            <label for="posAvgPrice">Preço médio atual (R$, opcional)</label>
-            <input id="posAvgPrice" type="number" step="0.01" min="0" placeholder="Ex: 100.00" />
           </div>
           <div class="field">
             <label for="posMarketPrice">Valor atual por cota (R$, opcional)</label>
@@ -157,6 +160,7 @@
             <label for="posDate">Data do Marco Zero *</label>
             <input id="posDate" type="date" required />
           </div>
+          </details>
           <div style="grid-column: 1 / -1; display:flex; gap:8px;">
             <button type="submit" class="btn btn-primary" style="flex:1;">Salvar posição</button>
             <button type="button" class="btn btn-outline" onclick="resetPortfolioForm()">Cancelar</button>
@@ -315,9 +319,9 @@
         <div id="ptResult" style="margin-top:10px;"></div>
         <p class="text-muted">Use o dividendo recorrente, sem pagamentos extraordinários. Em fundo de papel, olhe também o P/VP: perto de 1,00 é o normal. Isto é uma conta educacional, não recomendação de compra.</p>
       </div>
-      <div class="section-title">🔎 Esse fundo está pagando bem?</div>
+      <div class="section-title">🌾 Rendimentos dos seus fundos</div>
       <div class="card">
-        <p class="text-muted" style="margin-top:0;">Semáforo simples dos fundos da sua carteira, pelo último provento. Verde: pagando bem. Amarelo: pagando ok. Vermelho: pagando pouco — olhe com calma antes de aportar mais. Isto não é recomendação de compra.</p>
+        <p class="text-muted" style="margin-top:0;">Rendimento de referência por fundo, em ordem alfabética, com o mês de referência. Valor não confirmado até sair o aviso oficial. Isto não é recomendação de compra.</p>
         <div id="simpleAnalysis"></div>
       </div>
       <div class="section-title">📊 Análise detalhada (opcional)</div>
@@ -613,6 +617,11 @@
       </div>
 
       <div class="card">
+        <div class="section-title">Meus valores</div>
+        <div id="myValuesPanel"></div>
+      </div>
+
+      <div class="card">
         <div class="section-title">Dados de Demonstração</div>
         <p class="text-muted">
           O aplicativo inicia vazio para nunca misturar números fictícios com sua carteira real. Se quiser testar todas as telas rapidamente, você pode carregar dados de exemplo claramente identificados.
@@ -627,7 +636,7 @@
       <div class="card">
         <div class="section-title">Sobre o Celeiro FIIs</div>
         <p class="text-muted" style="margin:0;">
-          Versão: 3.13.0 (PWA Local-First)<br />
+          Versão: 3.14.0 (PWA Local-First)<br />
           Perfil: Investidor 001<br />
           Armazenamento: IndexedDB (offline, seus dados ficam só no seu celular)<br />
           Contador anônimo: o Celeiro conta apenas quantas vezes o aplicativo é aberto por dia, sem nome, sem carteira e sem valores, para sabermos se ele está crescendo.<br />
@@ -675,7 +684,7 @@
     <div class="drawer-grid">
       <button class="btn btn-outline" onclick="nav('transactions'); toggleDrawer(false);">⇄ Movimentações</button>
       <button class="btn btn-outline" onclick="nav('strategy'); toggleDrawer(false);">🎯 Estratégia</button>
-      <button class="btn btn-outline" onclick="nav('macro'); toggleDrawer(false);">🌐 Cenário Macro</button>
+      <button class="btn btn-outline" onclick="nav('macro'); toggleDrawer(false);" style="display:none;">🌐 Cenário Macro</button>
       <button class="btn btn-outline" onclick="nav('settings'); toggleDrawer(false);">⚙️ Backup</button>
     </div>
   </div>

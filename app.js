@@ -440,40 +440,40 @@ function renderHome() {
     panel.innerHTML = `
       <div class="income-grid">
         <div class="income-box"><div class="label">Previsto este mês</div><div class="val">${fmtBRL(expected)}</div></div>
-        <div class="income-box"><div class="label">Próximo mês (previsto)</div><div class="val">${fmtBRL(expected)}</div></div>
         <div class="income-box"><div class="label">Já recebido no mês</div><div class="val">${fmtBRL(received)}</div></div>
         <div class="income-box"><div class="label">Ainda a receber</div><div class="val">${fmtBRL(pending)}</div></div>
-      </div>
-      <div class="income-bar"><div class="income-bar-fill" style="width:${pctReceived}%"></div></div>
-      <div class="text-muted">${fmtPct(pctReceived)} do previsto já caiu • Recebido no ano: <strong>${fmtBRL(t.divYear)}</strong> • Desde o Marco Zero: <strong>${fmtBRL(t.divAll)}</strong></div>
-      <div class="divider"></div>
-      <div class="row-between"><strong>🎯 ${esc(goalName)}: ${fmtBRL(goal)}/mês</strong><span>${fmtPct(goalPct)}</span></div>
+        <div class="income-box"><div class="label">Recebido no ano</div><div class="val">${fmtBRL(t.divYear)}</div></div>
+      </div>`;
+    const mv = document.getElementById('myValuesPanel');
+    if (mv) {
+      const stocksDate = localStorage.getItem('celeiro_stocks_date');
+      mv.innerHTML = `
+      <div class="row-between"><strong>🎯 ${esc(goalName)}: ${fmtBRL(goal)}/mês</strong></div>
       <div style="display:flex;gap:8px;margin:8px 0;">
         <input id="incomeGoalName" type="text" placeholder="Nome da meta (ex.: Começar a viver)" style="flex:1;" aria-label="Nome da meta" />
         <input id="incomeGoalInput" type="text" inputmode="numeric" placeholder="Ex.: 100,00" oninput="maskMoney(this)" style="width:96px;" aria-label="Nova meta de renda mensal em reais" />
         <button class="btn btn-sm btn-primary" onclick="saveIncomeGoal()">Salvar</button>
-      </div>
-      <div class="divider"></div>
-      <div class="row-between"><strong>🧺 Reserva de aporte: ${fmtBRL(reserve)}</strong></div>
-      <div class="text-muted">Dinheiro líquido guardado na conta ou em CDB de liquidez diária, esperando a hora de virar fundo imobiliário.${reserve > 0 && goal > expected ? ` Se aportar tudo, sua renda sobe cerca de ${fmtBRL(reserve * 0.01)}/mês.` : ''}</div>
-      <div style="display:flex;gap:8px;margin:8px 0;">
-        <input id="reserveInput" type="text" inputmode="numeric" placeholder="Ex.: 20.000,00" oninput="maskMoney(this)" style="flex:1;" aria-label="Valor da reserva de aporte em reais" />
-        <button class="btn btn-sm btn-outline" onclick="saveReserve()">Salvar reserva</button>
-      </div>
-      <div class="divider"></div>
-      <div class="row-between"><strong>📈 Outros investimentos: ${fmtBRL(Number(localStorage.getItem('celeiro_stocks') || 0))}</strong></div>
-      <div class="text-muted">Ações, Bitcoin, previdência, o que você tiver fora dos fundos imobiliários: coloque só o valor total aqui, sem cadastrar um por um. Ele soma no seu patrimônio total lá em cima. O foco do Celeiro continua sendo fundos imobiliários.</div>
-      <div style="display:flex;gap:8px;margin:8px 0;">
-        <input id="stocksInput" type="text" inputmode="numeric" placeholder="Ex.: 15.000,00" oninput="maskMoney(this)" style="flex:1;" aria-label="Valor total de outros investimentos em reais" />
-        <button class="btn btn-sm btn-outline" onclick="saveStocks()">Salvar</button>
       </div>
       <div class="goal-ladder">${GOAL_LADDER.map((g) => `
         <button class="goal-step ${expected >= g.value ? 'done' : ''} ${goal === g.value ? 'current' : ''}" data-action="set-goal" data-value="${g.value}" data-name="${esc(g.name)}">
           <span>${expected >= g.value ? '✅' : g.icon} ${g.name}</span><strong>${fmtBRL(g.value)}/mês</strong>
         </button>`).join('')}
       </div>
-      <div class="income-bar"><div class="income-bar-fill" style="width:${goalPct}%"></div></div>
-      <div class="text-muted">${expected >= goal ? 'Meta atingida — efeito bola de neve ativado! ❄️' : `Faltam ${fmtBRL(goal - expected)}/mês. Reinvestindo os proventos, suas cotas começam a comprar cotas sozinhas.`}</div>`;
+      <div class="divider"></div>
+      <div class="row-between"><strong>🧺 Reserva de aporte: ${fmtBRL(reserve)}</strong></div>
+      <div class="text-muted">Dinheiro líquido guardado na conta ou em CDB de liquidez diária, esperando a hora de virar fundo imobiliário.</div>
+      <div style="display:flex;gap:8px;margin:8px 0;">
+        <input id="reserveInput" type="text" inputmode="numeric" placeholder="Ex.: 20.000,00" oninput="maskMoney(this)" style="flex:1;" aria-label="Valor da reserva de aporte em reais" />
+        <button class="btn btn-sm btn-outline" onclick="saveReserve()">Salvar reserva</button>
+      </div>
+      <div class="divider"></div>
+      <div class="row-between"><strong>📈 Outros investimentos: ${fmtBRL(Number(localStorage.getItem('celeiro_stocks') || 0))}</strong></div>
+      <div class="text-muted">${stocksDate ? `informado em ${stocksDate.split('-').reverse().join('/')}` : 'Ainda não informado.'} Ações, Bitcoin, previdência: coloque só o valor total, sem cadastrar um por um.</div>
+      <div style="display:flex;gap:8px;margin:8px 0;">
+        <input id="stocksInput" type="text" inputmode="numeric" placeholder="Ex.: 15.000,00" oninput="maskMoney(this)" style="flex:1;" aria-label="Valor total de outros investimentos em reais" />
+        <button class="btn btn-sm btn-outline" onclick="saveStocks()">Salvar</button>
+      </div>`;
+    }
   }
 
   // Calendário de próximos pagamentos
@@ -856,20 +856,17 @@ function renderSimpleAnalysis() {
   const el = document.getElementById('simpleAnalysis');
   if (!el) return;
   if (!state.positions.length) {
-    el.innerHTML = '<div class="empty-state"><strong>Nenhum fundo ainda</strong>Cadastre um fundo para ver o semáforo.</div>';
+    el.innerHTML = '<div class="empty-state"><strong>Nenhum fundo ainda</strong>Cadastre um fundo para ver os rendimentos.</div>';
     return;
   }
-  const rows = state.positions.map((p) => {
+  const rows = [...state.positions].sort((x, y) => x.ticker.localeCompare(y.ticker)).map((p) => {
     const div = p.estDivPerShare || LAST_DIVIDENDS[p.ticker] || 0;
-    const dy = p.marketPrice > 0 ? (div / p.marketPrice) * 100 : 0;
-    const light = dy >= 0.9 ? '🟢' : dy >= 0.7 ? '🟡' : '🔴';
-    const word = dy >= 0.9 ? 'pagando bem' : dy >= 0.7 ? 'pagando ok' : 'pagando pouco';
-    return { p, div, dy, light, word, income: p.qty * div };
-  }).sort((x, y) => y.dy - x.dy);
-  el.innerHTML = rows.map(({ p, dy, light, word, income }) => `
+    return { p, div, income: p.qty * div };
+  });
+  el.innerHTML = rows.map(({ p, div, income }) => `
     <div class="list-item"><div class="row-between">
-      <span>${light} <span class="ticker-pill">${esc(p.ticker)}</span> <span class="text-muted">${word}</span></span>
-      <span><strong>${fmtPct(dy)}/mês</strong> <span class="text-muted">• ${fmtBRL(income)}</span></span>
+      <span><span class="ticker-pill">${esc(p.ticker)}</span> <span class="text-muted">${div > 0 ? `${fmtBRL4(div)}/cota • referência ${esc(LAST_DIVIDENDS_LABEL)} • não confirmado` : 'rendimento não disponível'}</span></span>
+      <span><strong>${div > 0 ? fmtBRL(income) : '—'}</strong></span>
     </div></div>`).join('');
 }
 
@@ -890,7 +887,7 @@ function renderAnalyses() {
             <span class="badge badge-neutral">${a.sector}</span>
             <span class="badge ${badgeCls}">${a.safety}</span>
           </div>
-          <strong style="color:var(--green-900); font-size:18px;">${a.totalScore}/100</strong>
+          
         </div>
         <div class="text-muted" style="margin-top:4px;">
           Classificação: <strong>${a.label}</strong> • P/VP: ${a.pvp || '—'} • DY: ${a.dy ? a.dy + '%' : '—'} • Fonte: ${a.source || 'Manual'}
