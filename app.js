@@ -48,6 +48,8 @@ const fmtPct = (v) =>
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
+const fmtSignedBRL = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmtBRL(Math.abs(v));
+const fmtSignedPct = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmtPct(Math.abs(v));
 const fmtDateBR = (iso) => {
   if (!iso) return '—';
   const [y, m, d] = iso.slice(0, 10).split('-');
@@ -531,13 +533,26 @@ function renderPortfolio() {
     return;
   }
   const totalMarket = state.positions.reduce((s, p) => s + FinanceEngine.calcPositionMetrics(p).marketValue, 0);
-  listEl.innerHTML = state.positions
+  const tAll = getPortfolioTotals();
+  const varPct = tAll.unrealized !== null && tAll.totalCost > 0 ? (tAll.unrealized / tAll.totalCost) * 100 : null;
+  const quotesAt = localStorage.getItem('celeiro_quotes_at') || '';
+  const quotesStale = localStorage.getItem('celeiro_quotes_stale') === '1';
+  const totalsCard = `<div class="card">
+      <div class="row-between"><strong>🌾 Totais da carteira de FIIs</strong></div>
+      <div class="kpi-grid" style="margin-top:8px;">
+        <div><div class="text-muted">Valor investido</div><strong>${fmtBRL(tAll.totalCost)}</strong></div>
+        <div><div class="text-muted">Valor de mercado</div><strong>${fmtBRL(tAll.totalMarket)}</strong></div>
+        <div><div class="text-muted">Variação</div>${tAll.unrealized !== null ? `<strong class="${tAll.unrealized >= 0 ? 'text-ok' : 'text-danger'}">${fmtSignedBRL(tAll.unrealized)} (${fmtSignedPct(varPct)})</strong>` : '<span class="text-muted">informe o preço médio</span>'}</div>
+      </div>
+      <div class="text-muted" style="margin-top:8px;">${quotesAt ? 'Última cotação: ' + quotesAt + '.' : 'Cotações ainda não atualizadas neste aparelho.'}${quotesStale ? ' <strong>⚠️ Cotação desatualizada — mostrando a última salva.</strong>' : ''}</div>
+    </div>`;
+  listEl.innerHTML = totalsCard + state.positions
     .sort((a, b) => a.ticker.localeCompare(b.ticker))
     .map((p) => {
       const m = FinanceEngine.calcPositionMetrics(p);
       const share = totalMarket > 0 ? (m.marketValue / totalMarket) * 100 : 0;
       const resHtml = m.unrealized !== null
-        ? `<span class="${m.unrealized >= 0 ? 'text-ok' : 'text-danger'}">${fmtBRL(m.unrealized)} (${fmtPct(m.unrealizedPct)})</span>`
+        ? `<span class="${m.unrealized >= 0 ? 'text-ok' : 'text-danger'}">${fmtSignedBRL(m.unrealized)} (${fmtSignedPct(m.unrealizedPct)})</span>`
         : '<span class="text-muted">PM ou cotação não informado</span>';
       return `<div class="card">
         <div class="row-between">
@@ -555,7 +570,8 @@ function renderPortfolio() {
         <div class="kpi-grid" style="margin-bottom:8px;">
           <div><div class="text-muted">PM</div><strong>${m.pm !== null ? fmtBRL(m.pm) : '—'}</strong></div>
           <div><div class="text-muted">Cotação atual</div><strong>${m.mp !== null ? fmtBRL(m.mp) : '—'}</strong></div>
-          <div><div class="text-muted">Resultado</div>${resHtml}</div>
+          <div><div class="text-muted">Valor investido</div><strong>${m.cost !== null ? fmtBRL(m.cost) : '—'}</strong></div>
+          <div><div class="text-muted">Variação</div>${resHtml}</div>
           <div><div class="text-muted">Renda est./mês</div><strong>${fmtBRL(m.estMonthlyIncome)}</strong></div>
         </div>
         <div style="display:flex; gap:8px;">
@@ -1370,6 +1386,7 @@ async function updatePrices() {
         if (price > 0) { p.marketPrice = price; await dbPut('positions', p); ok++; }
         else missing.push(p);
       }
+      if (ok) { localStorage.setItem('celeiro_quotes_at', j.atualizadoEm || new Date().toLocaleString('pt-BR')); localStorage.removeItem('celeiro_quotes_stale'); }
       if (ok && st) st.textContent = `Preços atualizados: ${ok} fundo(s)${j.atualizadoEm ? ' • cotações de ' + j.atualizadoEm : ''}.`;
     } else {
       missing.push(...state.positions);
@@ -1396,7 +1413,8 @@ async function updatePrices() {
   if (btn) btn.disabled = false;
   await loadState();
   renderAll();
-  if (!ok && st) st.textContent = 'Não consegui buscar as cotações agora. Confira a internet e tente de novo.';
+  if (!ok) localStorage.setItem('celeiro_quotes_stale', '1');
+  if (!ok && st) st.textContent = 'Não consegui buscar as cotações agora. Mostrando a última salva (desatualizada). Confira a internet e tente de novo.';
   toast(ok ? `Preços atualizados (${ok})` : 'Falha ao atualizar preços.');
 }
 
@@ -1439,6 +1457,7 @@ async function autoUpdatePrices() {
       if (price > 0 && price !== p.marketPrice) { p.marketPrice = price; await dbPut('positions', p); ok++; }
     }
     localStorage.setItem('celeiro_prices_day', today);
+    if (j.atualizadoEm) { localStorage.setItem('celeiro_quotes_at', j.atualizadoEm); localStorage.removeItem('celeiro_quotes_stale'); }
     if (ok) {
       await loadState();
       renderAll();
