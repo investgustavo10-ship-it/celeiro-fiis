@@ -64,7 +64,7 @@
         <div class="form-grid cols-2">
           <button class="btn btn-primary" id="btnEstIncome" onclick="applyEstimatedIncome()">💰 Renda pelo último provento</button>
           <button class="btn btn-primary" id="btnUpdatePrices" onclick="updatePrices()">↻ Atualizar preços</button>
-          <button class="btn btn-outline" onclick="enablePaymentAlerts()">🔔 Ativar alertas de pagamento</button>
+          <button class="btn btn-outline" onclick="enablePaymentAlerts()">🔔 Ativar alertas de pagamento (só com o app aberto)</button>
         </div>
         <p class="text-muted" id="updateStatus" style="margin:8px 0 0;">Renda estimada com base no último provento pago (dez/2026), se os fundos repetirem. Preços e proventos atualizados automaticamente pelo Celeiro, sem chave nenhuma.</p>
       </div>
@@ -619,6 +619,7 @@
         </p>
         <div class="form-grid cols-2">
           <button class="btn btn-outline" onclick="loadDemoData()">Carregar demo</button>
+          <button class="btn btn-outline" onclick="exitDemo()">Sair da demonstração</button>
           <button class="btn btn-danger" onclick="clearAllData()">Limpar tudo</button>
         </div>
       </div>
@@ -626,7 +627,7 @@
       <div class="card">
         <div class="section-title">Sobre o Celeiro FIIs</div>
         <p class="text-muted" style="margin:0;">
-          Versão: 3.11.0 (PWA Local-First)<br />
+          Versão: 3.12.0 (PWA Local-First)<br />
           Perfil: Investidor 001<br />
           Armazenamento: IndexedDB (offline, seus dados ficam só no seu celular)<br />
           Contador anônimo: o Celeiro conta apenas quantas vezes o aplicativo é aberto por dia, sem nome, sem carteira e sem valores, para sabermos se ele está crescendo.<br />

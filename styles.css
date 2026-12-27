@@ -581,7 +581,7 @@ html, body {
 .income-bar-fill { height: 100%; background: linear-gradient(90deg, var(--green-700), var(--gold-500)); border-radius: 99px; }
 body.privacy .hero-value, body.privacy .kpi .val, body.privacy .income-box .val,
 body.privacy #homeSectorDist, body.privacy #homeFundResults, body.privacy #homeCalendar,
-body.privacy #portfolioList, body.privacy #homeRecentDivs { filter: blur(7px); }
+body.privacy #portfolioList, body.privacy #homeRecentDivs, body.privacy .alert-info, body.privacy .card, body.privacy canvas { filter: blur(7px); }
 
 /* v1.4 — pizza mais bonita, valor cabendo no centro */
 .donut { width: 232px; height: 232px; filter: drop-shadow(0 4px 10px rgba(18,53,36,.18)); }

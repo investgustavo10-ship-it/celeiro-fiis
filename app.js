@@ -1,5 +1,6 @@
 /* Celeiro FIIs v1.0.0 — Aplicação Local-First (IndexedDB) */
 'use strict';
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 const DB_NAME = 'celeiro_fiis_db';
 const DB_VERSION = 1;
@@ -337,7 +338,7 @@ function renderHome() {
     if (PAYMENT_DAYS[p.ticker] === todayD.getDate() && LAST_DIVIDENDS[p.ticker]) {
       const jaRegistrou = state.dividends.some((d) => d.ticker === p.ticker && (d.date || '').slice(0, 7) === todayD.toISOString().slice(0, 7));
       if (!jaRegistrou) {
-        alerts.push(`<div class="alert-info">💰 Hoje é dia de provento do <strong>${p.ticker}</strong>: cerca de <strong>${fmtBRL(p.qty * LAST_DIVIDENDS[p.ticker])}</strong>. <button class="btn btn-sm btn-primary" onclick="quickRegisterDividend('${p.ticker}')">Registrar com um toque</button></div>`);
+        alerts.push(`<div class="alert-info">💰 Hoje é dia de provento do <strong>${esc(p.ticker)}</strong>: cerca de <strong>${fmtBRL(p.qty * LAST_DIVIDENDS[p.ticker])}</strong>. <button class="btn btn-sm btn-primary" onclick="quickRegisterDividend('${p.ticker.replace(/[^A-Z0-9]/gi,'')}')">Registrar com um toque</button></div>`);
       }
     }
   });
@@ -389,7 +390,7 @@ function renderHome() {
         <div class="row-between"><span><span class="sector-dot" style="background:${SECTOR_COLORS[sec] || '#5b6861'}"></span><strong>${sec}</strong></span><strong>${fmtPct(pct)}</strong></div>
         <div class="text-muted" style="margin:2px 0 4px 17px;">${fmtBRL(val)}${diffHtml}</div>
         <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, pct)}%;background:${SECTOR_COLORS[sec] || '#5b6861'}"></div>${target !== undefined ? `<div class="target-marker" style="left:${Math.min(100, target)}%" title="Meta ${fmtPct(target)}"></div>` : ''}</div>
-        <div style="margin:6px 0 2px 17px; display:flex; flex-wrap:wrap; gap:6px;">${state.positions.filter((p) => p.sector === sec).map((p) => `<span class="ticker-pill">${p.ticker}</span>`).join('')}</div>
+        <div style="margin:6px 0 2px 17px; display:flex; flex-wrap:wrap; gap:6px;">${state.positions.filter((p) => p.sector === sec).map((p) => `<span class="ticker-pill">${esc(p.ticker)}</span>`).join('')}</div>
       </div>`;
     }).join('');
     distEl.innerHTML = `<div class="donut-wrap"><svg viewBox="0 0 140 140" class="donut" role="img" aria-label="Distribuição por setor">${arcs}<text x="70" y="64" text-anchor="middle" class="donut-center-label">Patrimônio</text><text x="70" y="82" text-anchor="middle" class="donut-center-value">${fmtBRL(t.totalMarket)}</text></svg></div>` + legend;
@@ -409,7 +410,7 @@ function renderHome() {
         const pos = m.unrealized >= 0;
         const w = Math.max(2, (Math.abs(m.unrealizedPct) / maxAbs) * 100);
         return `<div class="list-item">
-          <div class="row-between"><span><span class="ticker-pill">${p.ticker}</span> <span class="text-muted">${p.sector}</span></span><strong class="${pos ? 'text-ok' : 'text-danger'}">${fmtBRL(m.unrealized)} (${fmtPct(m.unrealizedPct)})</strong></div>
+          <div class="row-between"><span><span class="ticker-pill">${esc(p.ticker)}</span> <span class="text-muted">${esc(p.sector)}</span></span><strong class="${pos ? 'text-ok' : 'text-danger'}">${fmtBRL(m.unrealized)} (${fmtPct(m.unrealizedPct)})</strong></div>
           <div class="result-track"><div class="result-fill ${pos ? 'pos' : 'neg'}" style="width:${w}%"></div></div>
         </div>`;
       }).join('') || '<div class="empty-state"><strong>Informe PM e cotação</strong>Para ver o resultado por fundo.</div>';
@@ -431,7 +432,7 @@ function renderHome() {
     if (heroGoal) {
       heroGoal.innerHTML = `
         <div style="border-top:1px solid rgba(255,255,255,.25); margin-top:12px; padding-top:12px;">
-          <div class="row-between" style="color:#fff;"><span>🎯 ${goalName}</span><strong>${fmtPct(goalPct)} da meta</strong></div>
+          <div class="row-between" style="color:#fff;"><span>🎯 ${esc(goalName)}</span><strong>${fmtPct(goalPct)} da meta</strong></div>
           <div class="income-bar" style="background:rgba(255,255,255,.22); margin:8px 0 4px;"><div class="income-bar-fill" style="width:${goalPct}%; background:var(--gold-500);"></div></div>
           <div style="color:rgba(255,255,255,.85); font-size:.9em;">${expected >= goal ? 'Meta atingida! ❄️' : `Faltam ${fmtBRL(goal - expected)}/mês para chegar lá`}</div>
         </div>`;
@@ -446,7 +447,7 @@ function renderHome() {
       <div class="income-bar"><div class="income-bar-fill" style="width:${pctReceived}%"></div></div>
       <div class="text-muted">${fmtPct(pctReceived)} do previsto já caiu • Recebido no ano: <strong>${fmtBRL(t.divYear)}</strong> • Desde o Marco Zero: <strong>${fmtBRL(t.divAll)}</strong></div>
       <div class="divider"></div>
-      <div class="row-between"><strong>🎯 ${goalName}: ${fmtBRL(goal)}/mês</strong><span>${fmtPct(goalPct)}</span></div>
+      <div class="row-between"><strong>🎯 ${esc(goalName)}: ${fmtBRL(goal)}/mês</strong><span>${fmtPct(goalPct)}</span></div>
       <div style="display:flex;gap:8px;margin:8px 0;">
         <input id="incomeGoalName" type="text" placeholder="Nome da meta (ex.: Começar a viver)" style="flex:1;" aria-label="Nome da meta" />
         <input id="incomeGoalInput" type="text" inputmode="numeric" placeholder="Ex.: 100,00" oninput="maskMoney(this)" style="width:96px;" aria-label="Nova meta de renda mensal em reais" />
@@ -490,7 +491,7 @@ function renderHome() {
       .sort((x, y) => x.d - y.d);
     calEl.innerHTML = items.length ? items.map(({ p, d, value }) => `
       <div class="list-item"><div class="row-between">
-        <span><span class="ticker-pill">${p.ticker}</span> <span class="text-muted">${d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</span></span>
+        <span><span class="ticker-pill">${esc(p.ticker)}</span> <span class="text-muted">${d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</span></span>
         <strong class="text-ok">${fmtBRL(value)}</strong>
       </div></div>`).join('')
       : '<div class="empty-state"><strong>Sem previsão ainda</strong>Toque em "Renda pelo último provento" para ver o calendário.</div>';
@@ -523,7 +524,7 @@ function renderHome() {
     recEl.innerHTML = sorted.map((d) => `
       <div class="list-item">
         <div class="row-between">
-          <div><span class="ticker-pill">${d.ticker}</span> <span class="text-muted">${fmtDateBR(d.date)}</span></div>
+          <div><span class="ticker-pill">${esc(d.ticker)}</span> <span class="text-muted">${fmtDateBR(d.date)}</span></div>
           <strong class="text-ok">${fmtBRL(d.totalReceived)}</strong>
         </div>
         <div class="text-muted">${d.qtySnapshot} cotas • ${fmtBRL4(d.valuePerShare)}/cota</div>
@@ -562,8 +563,8 @@ function renderPortfolio() {
       return `<div class="card">
         <div class="row-between">
           <div>
-            <span class="ticker-pill">${p.ticker}</span>
-            <span class="badge badge-neutral">${p.sector}</span>
+            <span class="ticker-pill">${esc(p.ticker)}</span>
+            <span class="badge badge-neutral">${esc(p.sector)}</span>
             ${p.isDemo ? '<span class="badge badge-gold">DEMO</span>' : ''}
           </div>
           <strong>${m.marketValue !== null ? fmtBRL(m.marketValue) : 'cotação não disponível'}</strong>
@@ -599,7 +600,7 @@ function editPosition(id) {
   document.getElementById('posMarketPrice').value = p.marketPrice ?? '';
   document.getElementById('posEstDiv').value = p.estDivPerShare ?? '';
   document.getElementById('posDate').value = p.marcoZeroDate || todayISO();
-  document.getElementById('portfolioFormTitle').textContent = `Editar ${p.ticker}`;
+  document.getElementById('portfolioFormTitle').textContent = `Editar ${esc(p.ticker)}`;
   document.getElementById('formPortfolioCard').style.display = 'block';
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -668,7 +669,7 @@ function renderDividends() {
   const sel = document.getElementById('divPosId');
   const prevSel = sel.value;
   sel.innerHTML = '<option value="">Selecione...</option>' +
-    state.positions.map((p) => `<option value="${p.id}">${p.ticker} (${p.qty} cotas)</option>`).join('');
+    state.positions.map((p) => `<option value="${p.id}">${esc(p.ticker)} (${p.qty} cotas)</option>`).join('');
   if (prevSel) sel.value = prevSel;
   updateDividendPreview();
 
@@ -718,7 +719,7 @@ function renderDividends() {
     histEl.innerHTML = filtered.map((d) => `
       <div class="list-item">
         <div class="row-between">
-          <div><span class="ticker-pill">${d.ticker}</span> <span class="text-muted">${fmtDateBR(d.date)}</span></div>
+          <div><span class="ticker-pill">${esc(d.ticker)}</span> <span class="text-muted">${fmtDateBR(d.date)}</span></div>
           <strong class="text-ok">${fmtBRL(d.totalReceived)}</strong>
         </div>
         <div class="row-between text-muted" style="margin-top:4px;">
@@ -748,7 +749,7 @@ function renderTransactions() {
   const sel = document.getElementById('txPosId');
   const prev = sel.value;
   sel.innerHTML = '<option value="">Selecione...</option>' +
-    state.positions.map((p) => `<option value="${p.id}">${p.ticker} (${p.qty} cotas)</option>`).join('');
+    state.positions.map((p) => `<option value="${p.id}">${esc(p.ticker)} (${p.qty} cotas)</option>`).join('');
   if (prev) sel.value = prev;
 
   const listEl = document.getElementById('txList');
@@ -806,7 +807,7 @@ function renderPriceCeilingFunds() {
   if (!sel) return;
   const current = sel.value;
   sel.innerHTML = '<option value="">Digitar manualmente</option>' + state.positions.map((p) =>
-    `<option value="${p.ticker}">${p.ticker}</option>`).join('');
+    `<option value="${esc(p.ticker)}">${esc(p.ticker)}</option>`).join('');
   if (current) sel.value = current;
 }
 function fillPriceCeiling() {
@@ -867,7 +868,7 @@ function renderSimpleAnalysis() {
   }).sort((x, y) => y.dy - x.dy);
   el.innerHTML = rows.map(({ p, dy, light, word, income }) => `
     <div class="list-item"><div class="row-between">
-      <span>${light} <span class="ticker-pill">${p.ticker}</span> <span class="text-muted">${word}</span></span>
+      <span>${light} <span class="ticker-pill">${esc(p.ticker)}</span> <span class="text-muted">${word}</span></span>
       <span><strong>${fmtPct(dy)}/mês</strong> <span class="text-muted">• ${fmtBRL(income)}</span></span>
     </div></div>`).join('');
 }
@@ -885,7 +886,7 @@ function renderAnalyses() {
       return `<div class="card">
         <div class="row-between">
           <div>
-            <span class="ticker-pill">${a.ticker}</span>
+            <span class="ticker-pill">${esc(a.ticker)}</span>
             <span class="badge badge-neutral">${a.sector}</span>
             <span class="badge ${badgeCls}">${a.safety}</span>
           </div>
@@ -894,7 +895,7 @@ function renderAnalyses() {
         <div class="text-muted" style="margin-top:4px;">
           Classificação: <strong>${a.label}</strong> • P/VP: ${a.pvp || '—'} • DY: ${a.dy ? a.dy + '%' : '—'} • Fonte: ${a.source || 'Manual'}
         </div>
-        ${a.notes ? `<p style="margin:8px 0 6px; font-size:13.5px;">${a.notes}</p>` : ''}
+        ${a.notes ? `<p style="margin:8px 0 6px; font-size:13.5px;">${esc(a.notes)}</p>` : ''}
         <button class="btn btn-sm btn-danger" onclick="deleteAnalysis('${a.id}')">Excluir</button>
       </div>`;
     }).join('');
@@ -942,7 +943,7 @@ function renderMacro() {
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
     .map((m) => `<div class="card">
       <div class="row-between">
-        <strong>${m.name}</strong>
+        <strong>${esc(m.name)}</strong>
         <span class="badge badge-gold">${m.value}</span>
       </div>
       <div class="text-muted" style="margin-top:4px;">Fonte: ${m.source} • Ref.: ${fmtDateBR(m.date)}</div>
@@ -970,7 +971,14 @@ async function exportBackup() {
       transactions: state.transactions,
       analyses: state.analyses,
       macro: state.macro,
-      targets: state.targets
+      targets: state.targets,
+      extras: {
+        reserve: localStorage.getItem('celeiro_reserve'),
+        stocks: localStorage.getItem('celeiro_stocks'),
+        stocksDate: localStorage.getItem('celeiro_stocks_date'),
+        incomeGoal: localStorage.getItem('celeiro_income_goal'),
+        incomeGoalName: localStorage.getItem('celeiro_income_goal_name')
+      }
     }
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -988,7 +996,11 @@ function validateBackup(obj) {
   if (!obj || typeof obj !== 'object') return false;
   if (obj.app !== 'Celeiro FIIs' || !obj.data) return false;
   const reqArrays = ['positions', 'dividends', 'transactions', 'analyses', 'macro'];
-  return reqArrays.every((k) => Array.isArray(obj.data[k]));
+  if (!reqArrays.every((k) => Array.isArray(obj.data[k]))) return false;
+  const itemOk = (x) => x && typeof x === 'object' && !Array.isArray(x) && typeof x.id === 'string' && x.id.length > 0;
+  if (!reqArrays.every((k) => obj.data[k].every(itemOk))) return false;
+  if (obj.data.extras !== undefined && (typeof obj.data.extras !== 'object' || obj.data.extras === null)) return false;
+  return true;
 }
 
 async function importBackup() {
@@ -1013,12 +1025,29 @@ async function importBackup() {
     );
     if (!ok) return;
 
-    for (const s of ['positions', 'dividends', 'transactions', 'analyses', 'macro']) {
-      await dbClear(s);
-      for (const item of parsed.data[s]) await dbPut(s, item);
-    }
-    if (parsed.data.targets) {
-      await dbPut('settings', { id: 'targets', value: parsed.data.targets });
+    const snapshot = JSON.parse(JSON.stringify({ positions: state.positions, dividends: state.dividends, transactions: state.transactions, analyses: state.analyses, macro: state.macro, targets: state.targets }));
+    try {
+      for (const s of ['positions', 'dividends', 'transactions', 'analyses', 'macro']) {
+        await dbClear(s);
+        for (const item of parsed.data[s]) await dbPut(s, item);
+      }
+      if (parsed.data.targets) await dbPut('settings', { id: 'targets', value: parsed.data.targets });
+      const ex = parsed.data.extras;
+      if (ex) {
+        const map = { reserve: 'celeiro_reserve', stocks: 'celeiro_stocks', stocksDate: 'celeiro_stocks_date', incomeGoal: 'celeiro_income_goal', incomeGoalName: 'celeiro_income_goal_name' };
+        for (const [k, key] of Object.entries(map)) {
+          if (ex[k] === null || ex[k] === undefined) localStorage.removeItem(key);
+          else localStorage.setItem(key, String(ex[k]));
+        }
+      }
+    } catch (e) {
+      for (const s of ['positions', 'dividends', 'transactions', 'analyses', 'macro']) {
+        await dbClear(s);
+        for (const item of snapshot[s]) await dbPut(s, item);
+      }
+      if (snapshot.targets) await dbPut('settings', { id: 'targets', value: snapshot.targets });
+      alert('A restauração falhou no meio e nada foi perdido: seus dados anteriores foram mantidos.');
+      return;
     }
     await loadState();
     renderAll();
@@ -1039,16 +1068,30 @@ async function loadDemoData() {
   await dbPut('dividends', { id: 'demo_div1', positionId: p1.id, ticker: 'XPML11', totalReceived: 184, qtySnapshot: 200, valuePerShare: 0.92, date: d, createdAt: new Date().toISOString() });
   await dbPut('dividends', { id: 'demo_div2', positionId: p3.id, ticker: 'KNCR11', totalReceived: 157.5, qtySnapshot: 150, valuePerShare: 1.05, date: d, createdAt: new Date().toISOString() });
   await dbPut('analyses', { id: 'demo_an1', ticker: 'HGLG11', sector: 'Logística', pvp: 1.01, dy: 8.2, totalScore: 84, label: 'Muito bom', safety: 'Aprovado', source: 'Demo', notes: 'Ativos A+, excelente liquidez e gestão.' });
+  localStorage.setItem('celeiro_demo', '1');
   await loadState();
   renderAll();
   toast('Dados de demonstração carregados.');
 }
 
+async function exitDemo() {
+  for (const s of ['positions', 'dividends', 'analyses']) {
+    const items = s === 'positions' ? state.positions : s === 'dividends' ? state.dividends : state.analyses;
+    for (const it of items) if (String(it.id).startsWith('demo_')) await dbDelete(s, it.id);
+  }
+  localStorage.removeItem('celeiro_demo');
+  await loadState();
+  renderAll();
+  toast('Demonstração encerrada. Sua carteira real não foi alterada.');
+}
+
 async function clearAllData() {
-  if (!confirm('Apagar TODOS os dados locais do Celeiro FIIs? Faça um backup antes!')) return;
+  if (confirm('Antes de apagar: quer exportar um backup agora? OK = exportar e parar aqui. Cancelar = continuar para a confirmação de apagar.')) { await exportBackup(); return; }
+  if (!confirm('Apagar TODOS os dados locais do Celeiro FIIs (carteira, proventos, reserva, meta e ajustes)? Isso não tem volta.')) return;
   for (const s of ['positions', 'dividends', 'transactions', 'analyses', 'macro', 'settings']) {
     await dbClear(s);
   }
+  Object.keys(localStorage).filter((k) => k.startsWith('celeiro_')).forEach((k) => localStorage.removeItem(k));
   await loadState();
   renderAll();
   toast('Todos os dados foram removidos.');
@@ -1364,11 +1407,11 @@ function checkPaymentAlerts() {
     if (!day || !LAST_DIVIDENDS[p.ticker]) return;
     const diff = day - today.getDate();
     if (diff !== 0 && diff !== 1) return;
-    const key = `celeiro_alert_${stamp}_${p.ticker}`;
+    const key = `celeiro_alert_${stamp}_${esc(p.ticker)}`;
     if (localStorage.getItem(key)) return;
     localStorage.setItem(key, '1');
     const value = fmtBRL(p.qty * LAST_DIVIDENDS[p.ticker]);
-    const title = diff === 0 ? `💰 Hoje cai ${value} do ${p.ticker}` : `🌾 Amanhã cai ${value} do ${p.ticker}`;
+    const title = diff === 0 ? `💰 Hoje cai ${value} do ${esc(p.ticker)}` : `🌾 Amanhã cai ${value} do ${esc(p.ticker)}`;
     const body = 'Previsto pelo último provento, se o fundo repetir. Abra o Celeiro FIIs para ver seu calendário.';
     if (navigator.serviceWorker && navigator.serviceWorker.ready) {
       navigator.serviceWorker.ready.then((reg) => reg.showNotification(title, { body, icon: './icon-192.png' })).catch(() => new Notification(title, { body }));
@@ -1380,6 +1423,7 @@ function checkPaymentAlerts() {
 
 function togglePrivacy() {
   const on = document.body.classList.toggle('privacy');
+  localStorage.setItem('celeiro_privacy', on ? '1' : '0');
   const btn = document.getElementById('btnPrivacy');
   if (btn) btn.textContent = on ? '👁 Mostrar valores' : '👁 Esconder valores';
 }
@@ -1604,6 +1648,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   bindEvents();
   renderAll();
   checkPaymentAlerts();
+  if (localStorage.getItem('celeiro_privacy') === '1') { document.body.classList.add('privacy'); const b = document.getElementById('btnPrivacy'); if (b) b.textContent = '👁 Mostrar valores'; }
   loadSavedDividends();
   renderAll();
   autoUpdatePrices();
