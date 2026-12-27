@@ -71,7 +71,7 @@ jobs:
                       ok += 1
                       print(ticker, valor, data)
                   else:
-                      print(ticker, 'sem rendimento utilizavel')
+                      print(ticker, 'sem rendimento; chaves:', list(((j or {}).get('results') or [{}])[0].keys())[:20], 'erro:', (j or {}).get('message'))
               except SystemExit:
                   raise
               except Exception as e:
