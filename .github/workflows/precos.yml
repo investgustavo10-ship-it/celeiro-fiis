@@ -1,0 +1,53 @@
+name: Atualizar cotações dos FIIs
+on:
+  schedule:
+    - cron: '0 13 * * 1-5'
+    - cron: '30 20 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  precos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buscar cotações na brapi e atualizar precos.json
+        env:
+          BRAPI_TOKEN: ${{ secrets.BRAPI_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          from datetime import datetime, timezone, timedelta
+          with open('precos.json') as f:
+              data = json.load(f)
+          precos = data.get('precos', {})
+          token = os.environ['BRAPI_TOKEN']
+          ok = 0
+          for ticker in list(precos.keys()):
+              req = urllib.request.Request(
+                  f'https://brapi.dev/api/v2/stocks/quote?symbols={ticker}',
+                  headers={'Authorization': f'Bearer {token}'})
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      j = json.load(r)
+                  price = j['results'][0]['data']['regularMarketPrice']
+                  if price and price > 0:
+                      precos[ticker] = price
+                      ok += 1
+              except Exception as e:
+                  print(ticker, 'falhou:', e)
+          if ok:
+              brt = timezone(timedelta(hours=-3))
+              data['atualizadoEm'] = datetime.now(brt).strftime('%d/%m/%Y às %H:%M')
+              data['precos'] = precos
+              with open('precos.json', 'w') as f:
+                  json.dump(data, f, ensure_ascii=False, indent=2)
+          print('atualizados:', ok)
+          PY
+      - name: Publicar se mudou
+        run: |
+          git config user.name "Celeiro FIIs"
+          git config user.email "actions@github.com"
+          git add precos.json
+          git diff --cached --quiet || git commit -m "Cotações atualizadas automaticamente"
+          git push
