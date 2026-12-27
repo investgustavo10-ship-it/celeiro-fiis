@@ -46,7 +46,7 @@ jobs:
               # formatos possiveis: results[0].data.dividends[] ou results[0].dividends[]
               try:
                   r0 = j['results'][0]
-                  lista = (r0.get('data') or {}).get('dividends') or r0.get('dividends') or []
+                  lista = ((r0.get('dividendsData') or {}).get('cashDividends') or (r0.get('data') or {}).get('dividends') or r0.get('dividends') or [])
               except Exception:
                   return None
               itens = []
@@ -71,7 +71,7 @@ jobs:
                       ok += 1
                       print(ticker, valor, data)
                   else:
-                      print(ticker, 'sem rendimento utilizavel; amostra:', json.dumps(j)[:600])
+                      print(ticker, 'sem rendimento utilizavel')
               except SystemExit:
                   raise
               except Exception as e:
