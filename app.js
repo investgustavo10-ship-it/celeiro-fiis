@@ -342,10 +342,15 @@ function renderHome() {
       }
     }
   });
-  // Celebração de meta
-  const goalNow = Number(localStorage.getItem('celeiro_income_goal') || 3000);
-  if (t.estIncome >= goalNow && goalNow > 0) {
-    alerts.push('<div class="alert-info">🎉 <strong>Meta de renda atingida!</strong> Sua renda estimada já cobre a meta que você escolheu. Efeito bola de neve ativado ❄️</div>');
+  // Celebração de meta + avanço automático para a próxima da escada
+  const avancou = advanceGoalIfReached(t.estIncome);
+  if (avancou) {
+    alerts.push(`<div class="alert-info">🎉 <strong>Meta batida: ${esc(avancou.achieved.name)} (${fmtBRL(avancou.achieved.value)}/mês)!</strong> Sua renda estimada já cobre essa meta. Nova meta na barra: <strong>${avancou.next.icon} ${esc(avancou.next.name)} — ${fmtBRL(avancou.next.value)}/mês</strong>. Efeito bola de neve ativado ❄️</div>`);
+  } else {
+    const goalNow = Number(localStorage.getItem('celeiro_income_goal') || 3000);
+    if (t.estIncome >= goalNow && goalNow > 0) {
+      alerts.push('<div class="alert-info">🎉 <strong>Meta de renda atingida!</strong> Sua renda estimada já cobre a meta que você escolheu. Efeito bola de neve ativado ❄️</div>');
+    }
   }
   // Lembrete gentil de backup (mensal)
   const lastBackup = localStorage.getItem('celeiro_last_backup');
@@ -1318,6 +1323,34 @@ const GOAL_LADDER = [
   { value: 5000, icon: '🕊️', name: 'Independência financeira' },
   { value: 10000, icon: '🌍', name: 'Liberdade geográfica' }
 ];
+
+/* Avança sozinho para a próxima meta da escada quando a renda estimada bate a atual.
+   Só avança se a meta atual for um degrau da escada (meta personalizada não é trocada).
+   Guarda cada conquista com data em celeiro_goals_achieved. */
+function advanceGoalIfReached(estIncome) {
+  if (typeof demoMode !== 'undefined' && demoMode) return null;
+  if (!estIncome || estIncome <= 0) return null;
+  let goal = Number(localStorage.getItem('celeiro_income_goal') || 3000);
+  let idx = GOAL_LADDER.findIndex((g) => g.value === goal);
+  if (idx < 0 || estIncome < goal) return null;
+  let achieved = null;
+  while (idx < GOAL_LADDER.length - 1 && estIncome >= GOAL_LADDER[idx].value) {
+    achieved = GOAL_LADDER[idx];
+    idx += 1;
+  }
+  if (!achieved) return null;
+  const next = GOAL_LADDER[idx];
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem('celeiro_goals_achieved') || '[]'); } catch (e) { list = []; }
+  if (!list.some((a) => a.value === achieved.value)) {
+    list.push({ value: achieved.value, name: achieved.name, date: todayISO() });
+    localStorage.setItem('celeiro_goals_achieved', JSON.stringify(list));
+  }
+  localStorage.setItem('celeiro_income_goal', String(next.value));
+  localStorage.setItem('celeiro_income_goal_name', next.name);
+  return { achieved, next };
+}
+
 
 /* ---------- Instalação fácil (PWA) ---------- */
 let deferredInstallPrompt = null;
